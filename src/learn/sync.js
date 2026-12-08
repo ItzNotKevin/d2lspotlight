@@ -1,3 +1,4 @@
+import { reconcileAssignments } from '../assignments/core.js';
 import { normalizeToc } from './normalize.js';
 import { enrichLearnLinks } from './links.js';
 
@@ -6,6 +7,10 @@ export const REFRESH_INTERVAL = 5 * 60 * 1000;
 export async function refreshCourses({ client, session, previous, signal, onProgress = () => {}, onSnapshot = async () => {}, onDiagnostic = () => {} }) {
   const resources = [];
   const failedCourses = [];
+  const sameAccount = previous.accountId === session.accountId;
+  const oldAssignments = sameAccount ? previous.assignments || [] : [];
+  const assignments = [];
+  const failedAssignmentCourses = [];
   for (const [index, course] of session.courses.entries()) {
     signal.throwIfAborted();
     onProgress(index + 1, session.courses.length);
@@ -32,11 +37,31 @@ export async function refreshCourses({ client, session, previous, signal, onProg
         resources.push(...previous.resources.filter((item) => item.courseId === course.id));
       }
     }
+    let assignmentThrottle;
+    if (client.loadScheduledItems) {
+      const saved = oldAssignments.filter(item => item.courseId === course.id);
+      try {
+        const items = await client.loadScheduledItems(session.le, course);
+        signal.throwIfAborted();
+        assignments.push(...reconcileAssignments(items, course.id, saved, Date.now()));
+      } catch (error) {
+        signal.throwIfAborted();
+        if (error.code === 'SESSION') throw error;
+        failedAssignmentCourses.push(course.id);
+        if (error.code !== 'FORBIDDEN' && error.status !== 404) {
+          assignments.push(...saved.map(item => ({ ...item, stale: true })));
+        }
+        if (error.code === 'RATE_LIMIT') assignmentThrottle = error;
+      }
+    }
     const pending = session.courses.slice(index + 1).map((item) => item.id);
     await onSnapshot({ accountId: session.accountId, courses: session.courses,
       resources: [...resources, ...(previous.accountId === session.accountId ? previous.resources.filter((item) => pending.includes(item.courseId)) : [])],
+      assignments: [...assignments, ...oldAssignments.filter(item => pending.includes(item.courseId)).map(item => assignmentThrottle ? { ...item, stale: true } : item)],
+      failedAssignmentCourses: [...failedAssignmentCourses, ...pending],
       failedCourses: [...failedCourses, ...pending], updatedAt: null, generation: previous.generation });
+    if (assignmentThrottle) throw assignmentThrottle;
   }
   return { accountId: session.accountId, courses: session.courses, resources,
-    failedCourses, updatedAt: Date.now(), generation: previous.generation };
+    assignments, failedAssignmentCourses, failedCourses, updatedAt: Date.now(), generation: previous.generation };
 }

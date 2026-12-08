@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { subscribeStorageChanges } from '../extension-context.js';
 import { PACK_SECTIONS, matchingPacks, resolvePackItem, updatePacks } from './core.js';
 
-export function AssignmentPacks({ storageKey, resources, courses, query, courseId, selected, onOpen }) {
+export function AssignmentPacks({ storageKey, resources, courses, query, courseId, selected, onOpen, assignments = [], renderRadar, hidePacks = false }) {
   const [packs, setPacks] = useState([]);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -27,20 +27,35 @@ export function AssignmentPacks({ storageKey, resources, courses, query, courseI
   async function change(action) {
     setBusy(true);
     try {
-      const saved = await chrome.storage.local.get(storageKey);
-      const next = updatePacks(saved[storageKey] || [], action);
-      await chrome.storage.local.set({ [storageKey]: next });
+      const save = async () => {
+        const saved = await chrome.storage.local.get(storageKey);
+        const updated = updatePacks(saved[storageKey] || [], action);
+        await chrome.storage.local.set({ [storageKey]: updated });
+        return updated;
+      };
+      const next = await (navigator.locks ? navigator.locks.request(storageKey, save) : save());
       setPacks(next);
       setMessage(action.type === 'save' ? 'Saved to assignment.' : action.type === 'create' ? 'Assignment pack created.' : 'Assignment pack updated.');
       if (action.type === 'create') { setPackId(action.id); setName(''); }
-    } catch (error) { setMessage(error.message || 'Could not save assignment packs. Try again.'); }
+      return 'Draft saved in Assignment packs.';
+    } catch (error) {
+      const failure = error.message || 'Could not save assignment packs. Try again.';
+      setMessage(failure);
+      return failure;
+    }
     finally { setBusy(false); }
   }
 
   const available = packs.filter(pack => pack.courseId === selected?.courseId);
   const target = available.some(pack => pack.id === packId) ? packId : available[0]?.id || '';
   const visible = matchingPacks(packs, query, courses, courseId);
-  return <details className="ls-packs" open={query.trim() && visible.length ? true : undefined}>
+  const packResources = [...resources, ...assignments.map(item => ({ ...item, source: 'LEARN' }))];
+  return <>
+    {renderRadar?.(ready && !busy ? (assignment, suggestions) => change({
+      type: 'save-draft', id: assignment.id, name: assignment.title, courseId: assignment.courseId,
+      suggestions: [{ resource: { ...assignment, source: 'LEARN' }, section: 'Submit' }, ...suggestions]
+    }) : undefined)}
+    {!hidePacks && <details className="ls-packs" open={query.trim() && visible.length ? true : undefined}>
     <summary>Assignment packs{visible.length ? ` · ${visible.length}` : ''}</summary>
     <div className="ls-packs-body">
       <p>Keep an assignment’s instructions, notes, clarifications, and submission link together.</p>
@@ -79,7 +94,7 @@ export function AssignmentPacks({ storageKey, resources, courses, query, courseI
         {PACK_SECTIONS.map(label => <div key={label}>
           <strong>{label}</strong>
           {pack.items.filter(item => item.section === label).map(item => {
-            const resource = resolvePackItem(item, resources);
+            const resource = resolvePackItem(item, packResources);
             return <div className="ls-pack-controls" key={`${item.source}:${item.id}`}>
               {resource ? <button className="ls-chip" onClick={() => onOpen(resource)}>{resource.title}</button> : <span>Resource unavailable. Check your login or refresh the course.</span>}
               <select aria-label={`Section for ${resource?.title || 'unavailable resource'} in ${pack.name}`} value={item.section} disabled={busy}
@@ -96,5 +111,6 @@ export function AssignmentPacks({ storageKey, resources, courses, query, courseI
       {!visible.length && <p>{query.trim() ? 'No assignment packs match this search.' : 'Create your first assignment pack above.'}</p>}
       <p role="status">{message || (!ready ? 'Loading assignment packs…' : '')}</p>
     </div>
-  </details>;
+  </details>}
+  </>;
 }

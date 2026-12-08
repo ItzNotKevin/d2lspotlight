@@ -215,3 +215,17 @@
 .ls-pack-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
 .ls-pack-controls input, .ls-pack-controls select { max-width: 100%; min-width: 0; padding: 5px; font: inherit; }
 .ls-pack-controls > span { overflow-wrap: anywhere; }
+
+.ls-radar { flex: 0 1 auto; min-height: 0; max-height: 220px; overflow-y: auto; padding: 6px 20px 10px; border-bottom: 1px solid var(--ls-line); font-size: 13px; }
+.ls-radar header, .ls-radar-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ls-radar header { min-height: 30px; align-items: center; }
+.ls-radar ul { list-style: none; margin: 0; padding: 0; }
+.ls-radar-row { width: 100%; padding: 8px 4px; border: 0; border-radius: 5px; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.ls-radar-row:hover, .ls-radar-row[aria-expanded="true"] { background: #eff1e9; }
+.ls-radar-row:focus-visible { outline: 2px solid var(--ls-accent); outline-offset: -2px; }
+.ls-radar-row > span:last-child, .ls-radar-details small { color: var(--ls-muted); }
+.ls-radar-course { font-weight: 650; }
+.ls-radar p { margin: 6px 0; }
+.ls-radar-details { padding: 4px 8px 10px; }
+.ls-radar-links li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin: 5px 0; }
+.ls-radar-change { color: #875334; }
