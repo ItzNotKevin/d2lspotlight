@@ -1,6 +1,6 @@
 import { deduplicateSiteCandidates } from '../sites/core.js';
 export const CACHE_KEY = 'learnSpotlightIndexV1';
-export const emptyIndex = () => ({ version: 1, accountId: null, courses: [], resources: [], siteResources: [], courseSites: [], history: {}, pdfLabels: {}, updatedAt: null, failedCourses: [], generation: null });
+export const emptyIndex = () => ({ version: 1, accountId: null, courses: [], resources: [], assignments: [], failedAssignmentCourses: [], siteResources: [], courseSites: [], history: {}, pdfLabels: {}, updatedAt: null, failedCourses: [], generation: null });
 
 // Only the service worker mutates storage. Its message queue serializes writes
 // from multiple tabs so indexing cannot overwrite a recently opened resource.
@@ -26,6 +26,8 @@ export function createIndexStore(storage, key = CACHE_KEY) {
       const siteResources = (current.siteResources || []).filter(resource => courseIds.has(resource.courseId));
       const ids = new Set([...payload.resources, ...siteResources].map((item) => item.id));
       next = { ...current, courses: payload.courses, resources: payload.resources,
+        assignments: (payload.assignments || current.assignments || []).filter(item => courseIds.has(item.courseId)),
+        failedAssignmentCourses: (payload.failedAssignmentCourses || current.failedAssignmentCourses || []).filter(id => courseIds.has(id)),
         siteResources, courseSites: (current.courseSites || []).filter(site => courseIds.has(site.courseId)),
         updatedAt: payload.updatedAt, failedCourses: payload.failedCourses,
         history: Object.fromEntries(Object.entries(current.history).filter(([id]) => ids.has(id))) };

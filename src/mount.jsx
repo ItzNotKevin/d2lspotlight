@@ -1,11 +1,13 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { LearnSpotlight } from './LearnSpotlight.jsx';
+import { previewAssignments, previewCourses, previewResources } from './assignments/preview.js';
+import { sampleResources } from './sampleResources.js';
 import { Spotlight } from './Spotlight.jsx';
 import css from './spotlight.css?inline';
 import { extensionContextAlive } from './extension-context.js';
 
-export function mountSpotlight(host, onExit = () => {}, { live = false } = {}) {
+export function mountSpotlight(host, onExit = () => {}, { live = false, assignmentPreview = false } = {}) {
   const shadow = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
   style.textContent = css;
@@ -14,6 +16,8 @@ export function mountSpotlight(host, onExit = () => {}, { live = false } = {}) {
 
   const root = createRoot(mount);
   const Component = live ? LearnSpotlight : Spotlight;
+  let assignments = assignmentPreview ? previewAssignments() : undefined;
+  const demoResources = assignmentPreview ? [...sampleResources, ...previewResources] : undefined;
   let open = true;
   let disposed = false;
   const contextCheck = live ? setInterval(() => {
@@ -45,7 +49,11 @@ export function mountSpotlight(host, onExit = () => {}, { live = false } = {}) {
   }
 
   function render() {
-    root.render(<Component isOpen={open} handleClose={close} onExited={finishClose} />);
+    const preview = assignmentPreview ? {
+      assignments, courses: previewCourses, resources: demoResources,
+      previewRefresh: () => { assignments = previewAssignments(assignments); render(); }
+    } : {};
+    root.render(<Component {...preview} isOpen={open} handleClose={close} onExited={finishClose} />);
   }
 
   function toggle() {

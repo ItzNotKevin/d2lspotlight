@@ -22,6 +22,7 @@ await writeFile(join(extension, 'manifest.json'), JSON.stringify({ ...manifest, 
 const browser = spawn(process.env.SPOTLIGHT_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ['--headless=new', '--no-first-run', '--no-default-browser-check', '--enable-unsafe-extension-debugging',
     `--user-data-dir=${join(temporary, 'profile')}`, '--remote-debugging-pipe'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+const browserClosed = new Promise(resolveClose => browser.once('close', resolveClose));
 let sequence = 0, buffered = '';
 let callTimeout = 20000;
 const pending = new Map();
@@ -32,6 +33,8 @@ let officeEnabled = false;
 let sessionDelay = 0;
 let failSecondPdf = false;
 let delaySecondPdf = 0;
+const assignmentDeadline = new Date();
+assignmentDeadline.setHours(23, 59, 59, 999);
 function call(method, params = {}, sessionId) {
   return new Promise((resolveCall, reject) => {
     const id = ++sequence;
@@ -65,6 +68,10 @@ function fixture(url) {
   if (path.endsWith('/users/whoami')) return ['application/json', JSON.stringify({ Identifier: 'fixture-account' })];
   if (path.includes('/enrollments/myenrollments/')) return ['application/json', JSON.stringify({ Items: [230, 231, 246].map(id =>
     ({ OrgUnit: { Id: id, Code: `${id === 246 ? 'CS' : 'STAT'}_${id}_001_F26`, Name: `${id === 246 ? 'CS' : 'STAT'} ${id} Fall 2026` }, Access: { CanAccess: true } })), PagingInfo: { HasMoreItems: false } })];
+  if (path.endsWith('/content/myItems/')) return ['application/json', JSON.stringify({
+    Next: null, Objects: path.includes('/246/') ? [{ OrgUnitId: '246', ItemId: 2460,
+      ActivityType: 3, ItemName: 'Assignment 2', DueDate: assignmentDeadline.toISOString() }] : []
+  })];
   if (path.endsWith('/content/toc')) {
     if (path.includes('/246/')) return ['application/json', JSON.stringify({ Modules: officeEnabled ? [{ Title: 'Lecture notes', Topics: [
       { TopicId: 2461, Title: 'Week 2 slides', Url: '/d2l/file/lecture.pptx', TopicType: 1 },
@@ -192,6 +199,30 @@ try {
     await until(() => evaluate(page, `${root}.querySelectorAll('.ls-pack').length`), count => count === (query.includes('a12') ? 0 : 1), 'Pack search must match aliases with strict assignment numbers');
   }
   await evaluate(page, `(${root}).querySelector('.ls-packs').open = false`);
+  const radar = `${root}.querySelector('.ls-radar')`;
+  await until(() => evaluate(page, `${radar}?.textContent`), text => text?.includes('Upcoming') && text.includes('Assignment 2'), 'Upcoming radar must show the scheduled assignment');
+  const search = query => evaluate(page, `(() => {
+    const input = ${root}.querySelector('input[type=search]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(query)});
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await search('due this week');
+  await until(() => evaluate(page, `${radar}?.textContent`), text => text?.includes('Due this week') && text.includes('Assignment 2'), 'Deadline command must show the fixture assignment');
+  await search('cs246 a2');
+  await until(() => evaluate(page, `${radar}?.textContent`), text => text?.includes('Assignments') && text.includes('Assignment 2'), 'Assignment search must show the radar card');
+  await evaluate(page, `${radar}.querySelector('.ls-radar-row').click()`);
+  await evaluate(page, `[...${radar}.querySelectorAll('button')].find(button => button.textContent === 'Save draft pack').click()`);
+  await until(() => evaluate(page, `${radar}.textContent`), text => text?.includes('Draft saved'), 'The assignment card must save an editable pack');
+  assignmentDeadline.setMinutes(assignmentDeadline.getMinutes() - 5);
+  await evaluate(page, `[...${root}.querySelectorAll('button')].find(button => button.textContent === 'Refresh courses').click()`);
+  await until(() => evaluate(page, `${radar}?.querySelector('time')?.dateTime`), value => value === assignmentDeadline.toISOString(), 'The assignment must reload with the new deadline');
+  await evaluate(page, `(() => {
+    const row = ${radar}.querySelector('.ls-radar-row');
+    if (row.getAttribute('aria-expanded') === 'false') row.click();
+  })()`);
+  await until(() => evaluate(page, `${radar}?.textContent`), text => text?.includes('Deadline moved from'), 'The new deadline must show its previous value');
+  await search('');
+  console.log('Assignment radar fixture passed.');
   async function checkRealOcr(sourceUrl) {
     callTimeout = 240000;
     const payload = await evaluate(background, `(async () => {
@@ -728,6 +759,6 @@ try {
   browser.kill();
   for (const entry of pending.values()) { clearTimeout(entry.timer); entry.reject(new Error('Browser check closed.')); }
   pending.clear();
-  await new Promise(resolveExit => { if (browser.exitCode !== null) resolveExit(); else browser.once('exit', resolveExit); });
+  await browserClosed;
   await rm(temporary, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
 }

@@ -33,7 +33,7 @@ export function createLearnClient({ fetchImpl = fetch, signal, onDiagnostic = ()
         const retry = response.headers.get('Retry-After');
         throw new LearnError('RATE_LIMIT', `LEARN is limiting requests. Retry ${/^\d+$/.test(retry || '') ? `after ${retry} seconds` : 'later'}.`);
       }
-      if (!response.ok) throw new LearnError('HTTP', `LEARN returned HTTP ${status}.`);
+      if (!response.ok) throw Object.assign(new LearnError('HTTP', `LEARN returned HTTP ${status}.`), { status });
       if (!response.headers.get('content-type')?.includes('application/json')) {
         throw new LearnError('NOT_JSON', 'LEARN returned a page instead of data. Sign in and retry.');
       }
@@ -84,6 +84,28 @@ export function createLearnClient({ fetchImpl = fetch, signal, onDiagnostic = ()
     async loadCourse(le, course) {
       if (!/^1\.\d+$/.test(le) || !/^\d+$/.test(course.id)) throw new LearnError('PATH', 'Invalid course or version.');
       return get(`/d2l/api/le/${le}/${course.id}/content/toc`, 'course contents');
+    },
+    async loadScheduledItems(le, course) {
+      if (!/^1\.\d+$/.test(le) || !/^\d+$/.test(course.id)) throw new LearnError('PATH', 'Invalid course or version.');
+      const route = `/d2l/api/le/${le}/${course.id}/content/myItems/`;
+      const items = [];
+      const seen = new Set();
+      let path = route;
+      while (seen.size < 100 && !seen.has(path)) {
+        seen.add(path);
+        const page = await get(path, 'scheduled assignments');
+        if (!Array.isArray(page?.Objects) || (page.Next !== null && typeof page.Next !== 'string')) {
+          throw new LearnError('SCHEMA', 'Unexpected scheduled items response.');
+        }
+        items.push(...page.Objects);
+        if (page.Next === null) return items;
+        const next = new URL(page.Next, LEARN_ORIGIN + route);
+        if (next.origin !== LEARN_ORIGIN || next.username || next.password || next.pathname !== route) {
+          throw new LearnError('PAGING', 'Unexpected scheduled items continuation.');
+        }
+        path = next.pathname + next.search;
+      }
+      throw new LearnError('PAGING', 'Scheduled items paging did not finish.');
     },
     async loadTopic(le, resource) {
       if (!/^1\.\d+$/.test(le) || !/^\d+$/.test(resource.courseId) || !/^\d+$/.test(resource.topicId)) throw new LearnError('PATH', 'Invalid topic identifier.');
