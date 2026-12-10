@@ -23,3 +23,35 @@ The reports include top-1 accuracy, top-5 success, recall@5, reciprocal rank, un
 Timing uses native ONNX CPU inference with one intra/inter-op thread. Warm query measurements include an embedding and scoring the 48 resources; Chrome messaging and hybrid sorting are excluded. Load and indexing timings are separate. Sampled process RSS includes Node and native runtime overhead and is not browser memory usage. Browser WASM/WebGPU profiling is a separate next step.
 
 This dataset is too small and too synthetic to establish reliability across programs. Keep it frozen as a screening baseline; add separately reviewed real course query/resource pairs in a later dataset. Preserve independent calibration and test labels, include ambiguous cross-field words and sparse metadata, and inspect each discipline rather than choosing solely by the overall score. Do not commit private course bodies or authentication information.
+
+## December 10, 2026 results
+
+The pinned models were run locally on the synthetic metadata benchmark. The table
+shows hybrid results on the 56 test queries after calibrating each model's
+cutoff on the separate 24-query split.
+
+| Model | Hit@1 (48) | Hit@5 (48) | False positives (8) | Warm CPU p95 |
+| --- | ---: | ---: | ---: | ---: |
+| MiniLM L6 | 41 | 44 | 1 | 1.6 ms |
+| BGE small v1.5 | 41 | 45 | 3 | 3.4 ms |
+| E5 small v2 | 33 | 35 | 2 | 2.9 ms |
+
+BGE retrieved one additional relevant result in the top five and returned
+results for two additional unanswerable queries. E5 led raw top-1 retrieval
+at 43/48, and its hybrid top-1 fell to 33/48. The hybrid results favor
+retaining MiniLM on this dataset.
+
+The separate shipped-MiniLM check (`npm run check:semantic`) compared the
+production cutoff of 0.40 with 0.45. On the 56-query test split, the higher
+cutoff reduced hit@1 from 38/48 to 35/48 and hit@5 from 39/48 to 35/48.
+Both cutoffs rejected all eight unanswerable queries. These scores use
+the shipped check's scoring path and fixed cutoffs.
+
+The [document search evaluation](SEARCH_EVALUATION.md) reproduced its recorded
+baseline of 14/18 hit@1, 15/18 hit@5, and zero false positives across six
+unanswerable queries. The queries `math239 textbook`,
+`cs246 choosing a method at runtime`, and
+`stat230 restricting the sample space` returned zero results even though
+their labeled resources had document text in the fixture. These are cases
+to investigate in passage matching and ranking. Validate changes on separately
+labeled course queries before tuning the production cutoff.
