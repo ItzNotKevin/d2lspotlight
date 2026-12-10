@@ -52,3 +52,27 @@ Rechecked October 25, 2026 on v0.8.0 using the installed local model: hit@1 **14
 The initial run finds an expected document in the top five for 15 of 18 supported queries (83.3%). Mean recall@5 is 80.6%; none of the six no-answer queries returned a result. Known misses include `math239 textbook`, `cs246 choosing a method at runtime`, and `stat230 restricting the sample space`. Keep those misses visible rather than changing labels to make the score look better.
 
 The set is small, synthetic, and already used during implementation. Treat it as a regression aid, not held-out evidence of real-course quality. Add your own cases before tuning the model or similarity cutoff. The separate 80-query metadata benchmark remains available through `npm run check:semantic`.
+
+## Additional relevance cases
+
+The [relevance dataset](search-evaluation.relevance.json) adds 30 synthetic
+queries over 11 resources. It pairs exact terms with plain-language descriptions
+of answers buried in PDFs and PowerPoint slides. It also covers repeated lecture
+titles, course and source filters, similar assignment numbers, and plausible
+questions that the supplied material cannot answer.
+
+```sh
+mkdir -p benchmark-results
+node scripts/evaluate-search.mjs benchmarks/search-evaluation.relevance.json > benchmark-results/search-relevance.json
+```
+
+The December 10, 2026 MiniLM run found a relevant result first for 20 of 22
+answerable queries (90.9%). Hit@5 and recall@5 were both 90.9%, and MRR@5 was
+0.909. The two misses returned no results for paraphrases about bootstrap
+resampling and checking whether eyewitness accounts agree. One of eight
+unanswerable queries returned a result. The bootstrap slides explain resampling
+but do not cover confidence intervals for the median.
+
+Keep this dataset separate from the example so each can be compared with its
+own baseline. Use separately labeled real course queries to verify whether fixes
+for these cases generalize.
