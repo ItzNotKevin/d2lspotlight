@@ -109,7 +109,7 @@ export function LearnSpotlight(props) {
       setVerifiedGeneration(previous.generation);
       const sameCourses = session.courses.map((course) => course.id).sort().join(',') === previous.courses.map((course) => course.id).sort().join(',');
       const pdfDestinationsReady = previous.resources.every(resource => !['PDF', 'DOC', 'SLIDES'].includes(resource.type) || resource.pdfUrl || resource.documentFormat || resource.legacyOffice);
-      if (!force && sameCourses && pdfDestinationsReady && previous.updatedAt && !previous.failedCourses.length && Date.now() - previous.updatedAt < REFRESH_INTERVAL) {
+      if (!force && Array.isArray(previous.assignments) && sameCourses && pdfDestinationsReady && previous.updatedAt && !previous.failedCourses.length && Date.now() - previous.updatedAt < REFRESH_INTERVAL) {
         setMessage('Your resources are up to date.');
         setVerifiedGeneration(previous.generation);
         return;
@@ -280,7 +280,10 @@ export function LearnSpotlight(props) {
     [...(learnSearchReady ? index.resources.filter(resource => accessibleCourses.includes(resource.courseId)) : []).map((resource) => ({ ...resource, source: 'LEARN', notesSection: notesSection(resource), instructor: index.pdfLabels?.[notesSection(resource)] || '' })), ...(learnSearchReady ? (index.siteResources || []).filter(resource => accessibleCourses.includes(resource.courseId)) : []), ...piazza.index.resources], associations.key === associationKey ? associations.pairs : {}), [index, piazza.index, associations, associationKey, learnSearchReady, accessibleCourses]);
   const history = React.useMemo(() => ({ ...index.history, ...piazza.index.history }), [index.history, piazza.index.history]);
 
-  return <Spotlight {...props} packStorageKey={learnSearchReady ? packStorageKey(index.accountId, piazza.index.accountId) : null} resources={combined.resources} courses={combined.courses} history={history}
+  return <Spotlight {...props}
+    assignments={learnSearchReady ? (index.assignments || []).filter(item => accessibleCourses.includes(item.courseId)) : undefined}
+    failedAssignmentCourses={learnSearchReady ? (index.failedAssignmentCourses || []).filter(id => accessibleCourses.includes(id)) : []}
+    packStorageKey={learnSearchReady ? packStorageKey(index.accountId, piazza.index.accountId) : null} resources={combined.resources} courses={combined.courses} history={history}
     pdfRevision={pdf.revision} onFiltersChange={setPdfFilters} onLabelNotes={onLearn ? async (section, name) => {
       try { setIndex(await indexMessage('label-notes', { accountId: index.accountId, section, name })); }
       catch (error) { setMessage(error.message); }

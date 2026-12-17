@@ -6,7 +6,7 @@ function openPreview() {
   if (openInstance) return;
   const host = document.createElement('div');
   document.body.appendChild(host);
-  openInstance = mountSpotlight(host, () => { openInstance = null; });
+  openInstance = mountSpotlight(host, () => { openInstance = null; }, { assignmentPreview: true });
 }
 
 document.getElementById('reopen').addEventListener('click', openPreview);

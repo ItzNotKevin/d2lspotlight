@@ -17,6 +17,13 @@ export function resolvePackItem(item, resources) {
 }
 
 export function updatePacks(packs, action) {
+  if (action.type === 'save-draft') {
+    if (packs.some(pack => pack.id === action.id)) throw new Error('This assignment already has a saved draft pack.');
+    const created = updatePacks(packs, { ...action, type: 'create' });
+    return action.suggestions.reduce((current, suggestion) => updatePacks(current, {
+      ...suggestion, type: 'save', packId: action.id
+    }), created);
+  }
   if (action.type === 'create') {
     const name = String(action.name || '').trim().slice(0, 100);
     if (!name || !action.courseId || !action.id || packs.some(pack => pack.id === action.id)) throw new Error('Enter a pack name and choose a course.');

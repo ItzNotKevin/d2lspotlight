@@ -1,3 +1,5 @@
+import { AssignmentRadar } from './assignments/AssignmentRadar.jsx';
+import { isDueThisWeek } from './assignments/core.js';
 import { AssignmentPacks } from './packs/AssignmentPacks.jsx';
 import { KeyboardHelp } from './KeyboardHelp.jsx';
 import { canOpenResource } from './services.js';
@@ -199,7 +201,7 @@ function SearchResultsContainer({ listRef, results, query, selectedIndex, onHove
   );
 }
 
-export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = () => {}, resources = sampleResources, demo = true, connection = null, courseLabel = 'MATH 239', footer = 'Sample resources · design preview', courses = [], history = EMPTY_HISTORY, onResourceOpen = () => {}, remoteResults = null, onQueryChange, onSearch, semanticEnabled = false, pdfSearchEnabled = true, pdfRevision = 0, onFiltersChange, onLabelNotes, packStorageKey = null }) {
+export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = () => {}, resources = sampleResources, demo = true, connection = null, courseLabel = 'MATH 239', footer = 'Sample resources · design preview', courses = [], history = EMPTY_HISTORY, onResourceOpen = () => {}, remoteResults = null, onQueryChange, onSearch, semanticEnabled = false, pdfSearchEnabled = true, pdfRevision = 0, onFiltersChange, onLabelNotes, packStorageKey = null, assignments, failedAssignmentCourses = [], previewRefresh }) {
   const shortcuts = [
     { id: 'all', label: 'All courses', shortLabel: 'All', icon: LayoutGrid },
     ...(demo ? [{ id: 'course', label: courseLabel, shortLabel: 'Course', icon: BookOpen }] : []),
@@ -229,11 +231,17 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
   const scopedDocument = documentId ? resources.find(resource => resource.id === documentId) : null;
   useEffect(() => { if (documentId && !scopedDocument) setDocumentId(''); }, [documentId, scopedDocument]);
   const hasQuery = Boolean(searchValue.trim());
-  const expanded = hasQuery || !demo;
-  const semantic = useSemanticSearch({ enabled: semanticEnabled && !demo && remoteResults === null,
+  const radarEnabled = Boolean(assignments && remoteResults === null && (!source || source === 'LEARN')
+    && scope === 'all' && !documents && !recent && !documentId && !notesSection && !instructor);
+  const dueThisWeek = radarEnabled && isDueThisWeek(searchValue);
+  const expanded = hasQuery || !demo || Boolean(assignments);
+  const renderRadar = onSaveDraft => radarEnabled && <AssignmentRadar assignments={assignments}
+    failedCourses={failedAssignmentCourses} courses={courses} resources={resources} query={searchValue}
+    courseId={courseId} onOpen={openResource} onSaveDraft={onSaveDraft} previewRefresh={previewRefresh} />;
+  const semantic = useSemanticSearch({ enabled: semanticEnabled && !dueThisWeek && !demo && remoteResults === null,
     isOpen, resources, query: searchValue, courseId, source, documents, recent, history, notesSection, instructor, documentId, revision: pdfRevision });
   const filters = useMemo(() => ({ courseId, source, documents, recent, notesSection, instructor, documentId }), [courseId, source, documents, recent, notesSection, instructor, documentId]);
-  const pdf = usePdfSearch({ isOpen: isOpen && pdfSearchEnabled && !demo && remoteResults === null, query: searchValue, filters, resources, revision: pdfRevision, history });
+  const pdf = usePdfSearch({ isOpen: isOpen && !dueThisWeek && pdfSearchEnabled && !demo && remoteResults === null, query: searchValue, filters, resources, revision: pdfRevision, history });
   useEffect(() => { onFiltersChange?.(filters); }, [filters, onFiltersChange]);
   const scopedPdfs = useMemo(() => filterResources(resources, { courseId, source, documentId }).filter(resource => isSearchableDocument(resource)), [resources, courseId, source, documentId]);
   const sections = [...new Map(scopedPdfs.filter(resource => resource.notesSection).map(resource => [resource.notesSection, resource])).values()];
@@ -245,6 +253,7 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
 
   const searchResults = useMemo(() => {
     if (remoteResults !== null) return remoteResults;
+    if (dueThisWeek) return [];
     if (!demo) return mergePdfResults(hybridSearch(resources, { query: searchValue, ...filters, history }, semantic.matches), mergePassageMatches(pdf.matches, semantic.passageMatches), 100, searchValue);
     if (!hasQuery) return [];
     return resources.filter((resource) =>
@@ -253,7 +262,7 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
       (!documents || ['PDF', 'DOC', 'NOTES', 'SLIDES'].includes(resource.type)) &&
       (!recent || resource.recent)
     );
-  }, [resources, courseLabel, documents, hasQuery, recent, scope, searchValue, demo, courseId, source, history, remoteResults, semantic.matches, semantic.passageMatches, filters, pdf.matches]);
+  }, [resources, courseLabel, documents, hasQuery, recent, scope, searchValue, demo, courseId, source, history, remoteResults, dueThisWeek, semantic.matches, semantic.passageMatches, filters, pdf.matches]);
 
   useEffect(() => () => clearTimeout(noticeTimer.current), []);
 
@@ -348,7 +357,7 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
       onResourceOpen(resource);
       return;
     }
-    setNotice('Preview only — links come later');
+    setNotice(`Sample link · ${resource.title}`);
     clearTimeout(noticeTimer.current);
     noticeTimer.current = setTimeout(() => setNotice(''), 3200);
   }
@@ -496,11 +505,12 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
                       </div>
                     </div>}
                     {connection}
-                    {packStorageKey && <AssignmentPacks key={packStorageKey} storageKey={packStorageKey} resources={resources} courses={courses} query={searchValue} courseId={courseId} selected={searchResults[selectedIndex]} onOpen={openResource} />}
-                    <SearchResultsContainer listRef={listRef} results={searchResults} query={searchValue} selectedIndex={selectedIndex} onHover={setSelectedIndex} onSelect={selectResult} onSearchDocument={demo ? null : searchWithinDocument} documentId={documentId}
+                    {packStorageKey && <AssignmentPacks key={packStorageKey} storageKey={packStorageKey} resources={resources} courses={courses} query={searchValue} courseId={courseId} selected={searchResults[selectedIndex]} onOpen={openResource} assignments={assignments} renderRadar={renderRadar} hidePacks={dueThisWeek} />}
+                    {!packStorageKey && renderRadar()}
+                    {!dueThisWeek && <SearchResultsContainer listRef={listRef} results={searchResults} query={searchValue} selectedIndex={selectedIndex} onHover={setSelectedIndex} onSelect={selectResult} onSearchDocument={demo ? null : searchWithinDocument} documentId={documentId}
                       pending={!demo && remoteResults === null && (pdf.pending || semantic.pending)}
                       heading={remoteResults !== null ? 'Piazza posts' : hasQuery ? 'Matching resources' : searchResults.some((item) => history[item.id]) ? 'Recently opened' : 'Start exploring'}
-                      emptyMessage={remoteResults !== null ? 'Type to search Piazza.' : !resources.length ? 'Open Spotlight on LEARN or in a Piazza class to load resources.' : !hasQuery && recent ? 'Open a resource through Spotlight to see it here.' : 'Try another title, course code, or remove a filter.'} />
+                      emptyMessage={remoteResults !== null ? 'Type to search Piazza.' : !resources.length ? 'Open Spotlight on LEARN or in a Piazza class to load resources.' : !hasQuery && recent ? 'Open a resource through Spotlight to see it here.' : 'Try another title, course code, or remove a filter.'} />}
                     <div className="ls-footer"><span>{footer}</span><KeyboardHelp /><span className="ls-hints"><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>↵</kbd> Select</span></span><span className="ls-notice" role="status" aria-live="polite">{notice || pdf.message || semantic.message}</span></div>
                   </motion.div>
                 ) : null}
