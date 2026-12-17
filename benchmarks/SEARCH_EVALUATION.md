@@ -55,7 +55,7 @@ The set is small, synthetic, and already used during implementation. Treat it as
 
 ## Additional relevance cases
 
-The [relevance dataset](search-evaluation.relevance.json) adds 30 synthetic
+The [relevance dataset](search-evaluation.relevance.json) contains 62 synthetic
 queries over 11 resources. It pairs exact terms with plain-language descriptions
 of answers buried in PDFs and PowerPoint slides. It also covers repeated lecture
 titles, course and source filters, similar assignment numbers, and plausible
@@ -66,7 +66,7 @@ mkdir -p benchmark-results
 node scripts/evaluate-search.mjs benchmarks/search-evaluation.relevance.json > benchmark-results/search-relevance.json
 ```
 
-The December 10, 2026 MiniLM run found a relevant result first for 20 of 22
+On the original 30 queries, the December 10, 2026 MiniLM run found a relevant result first for 20 of 22
 answerable queries (90.9%). Hit@5 and recall@5 were both 90.9%, and MRR@5 was
 0.909. The two misses returned no results for paraphrases about bootstrap
 resampling and checking whether eyewitness accounts agree. One of eight
@@ -76,3 +76,13 @@ but do not cover confidence intervals for the median.
 Keep this dataset separate from the example so each can be compared with its
 own baseline. Use separately labeled real course queries to verify whether fixes
 for these cases generalize.
+
+The expanded set appends 24 related but unsupported searches and eight
+answerable searches, one per course. With the paraphrase fix, MiniLM returned
+a result for 19 of 32 unsupported searches. Discounting passages that match
+a topic but miss its qualifiers reduced that to 2 of 32. Both runs ranked
+the correct resource first for all 30 answerable searches. The remaining
+false positives concern aquaporin gene expression and series convergence.
+
+These are development cases used to tune the heuristic. Evaluate separately
+on unseen queries, especially phrases whose qualifiers use synonyms.

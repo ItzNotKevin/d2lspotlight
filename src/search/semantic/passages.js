@@ -1,3 +1,4 @@
+import { semanticNaturalQuery } from '../rank.js';
 import { extractCourseCode } from '../courseCode.js';
 import { MIN_SIMILARITY } from './config.js';
 import { pdfRevision, pdfPageUrl, notesSection } from '../pdf/core.js';
@@ -48,11 +49,25 @@ export function documentPassages(resources, documents, { maxPassages = MAX_PASSA
   return { passages, totals };
 }
 
-// Give borderline passages a small boost only when the query supplies
-// both the course and a longer word found verbatim in the passage.
+// A topic alone is weak evidence for a more specific keyword phrase.
+// Keep natural questions and purely semantic matches on the paraphrase path.
+function missingQualifiers(query, text) {
+  const topic = semanticNaturalQuery(query).toLowerCase();
+  if (/^(?:how|what|when|where|why|which|who|does|can|is|are)\b/.test(topic)) return false;
+  const terms = [...new Set(topic.match(/\b[a-z]{4,}\b/g))];
+  if (terms.length < 4) return false;
+  const words = new Set(text.toLowerCase().match(/\b[a-z]{4,}\b/g));
+  const supported = term => words.has(term) || words.has(term + 's') || (term.endsWith('s') && words.has(term.slice(0, -1)));
+  return supported(terms[0]) && terms.slice(-3).every(term => !supported(term));
+}
+
 export function passageScore(resource, query, similarity) {
   const margin = 0.05;
-  if (!resource.semanticPassage || similarity < MIN_PASSAGE_SIMILARITY - margin || similarity >= MIN_PASSAGE_SIMILARITY) return similarity;
+  if (!resource.semanticPassage || similarity < MIN_PASSAGE_SIMILARITY - margin) return similarity;
+  if (missingQualifiers(query, resource.passageText)) return similarity * 0.6;
+  if (similarity >= MIN_PASSAGE_SIMILARITY) return similarity;
+
+  // Give borderline passages a small boost when the course and a long word match.
   const course = extractCourseCode(query);
   if (!course || course !== extractCourseCode(resource.course)) return similarity;
   const words = query.toLowerCase().match(/\b[a-z]+\b/g) || [];

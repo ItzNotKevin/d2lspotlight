@@ -92,3 +92,21 @@ test('borderline passages need a matching course and whole word in a descriptive
   assert.equal(passageScore(passage, query, .2), .2);
   assert.equal(passageScore(passage, query, .6), .6);
 });
+
+test('a shared topic with unsupported qualifiers reduces passage confidence', () => {
+  const query = 'stat231 bootstrap confidence interval for the median';
+  const passage = resource('sampling', { semanticPassage: true, course: 'STAT231',
+    passageText: 'Bootstrap resampling draws observations with replacement.' });
+  assert.ok(passageScore(passage, query, .51) < .4);
+  assert.ok(passageScore(passage, query, .38) < .4);
+  assert.equal(passageScore({ ...passage, passageText: 'Bootstrap confidence intervals for medians.' }, query, .51), .51);
+  assert.equal(passageScore(resource(), query, .51), .51);
+});
+
+test('short topics, questions and paraphrases retain semantic scores', () => {
+  const passage = resource('cache', { semanticPassage: true, passageText: 'Caches store frequently accessed data.' });
+  for (const query of ['cache misses', 'how does cache speed improve performance',
+    'keeping common values nearby', 'cache frequently accessed data']) {
+    assert.equal(passageScore(passage, query, .55), .55);
+  }
+});
