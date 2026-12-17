@@ -4,7 +4,7 @@ import { openEmbeddingCache } from './cache.js';
 import { cacheKey, cosineSimilarity, embeddingFor } from './model.js';
 import { courseEmbeddingResource, courseText } from '../course.js';
 import { courseQueryText, semanticQueryText, semanticNaturalQuery } from '../rank.js';
-import { MAX_PASSAGES } from './passages.js';
+import { MAX_PASSAGES, passageScore } from './passages.js';
 import { normalizedCourseScore } from '../intent.js';
 
 env.allowRemoteModels = false;
@@ -116,7 +116,7 @@ async function search(message) {
     const resource = resourceById.get(id);
     const titleScore = Math.max(cosineSimilarity(queryVector, vector), cosineSimilarity(queryVector, titleVector), cosineSimilarity(naturalVector, vector), cosineSimilarity(naturalVector, titleVector));
     const week = resource.semanticPassage ? null : resourceWeekEvidence(resource, [queryVector, naturalVector], courseOutlines);
-    return { id, score: Math.max(titleScore, week?.score || 0),
+    return { id, score: passageScore(resource, message.query, Math.max(titleScore, week?.score || 0)),
       outlineWeek: week && week.score > titleScore ? { week: week.week, sourceUrl: week.sourceUrl } : undefined,
       courseScore: Math.max(courseQueryVector && courseVector ? cosineSimilarity(courseQueryVector, courseVector) : 0, evidenceScore(resource)) };
   })
