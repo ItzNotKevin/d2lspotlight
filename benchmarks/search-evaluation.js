@@ -1,4 +1,4 @@
-import { documentPassages, passageMatches, mergePassageMatches } from '../src/search/semantic/passages.js';
+import { passageScore, documentPassages, passageMatches, mergePassageMatches } from '../src/search/semantic/passages.js';
 import { resourceText, cosineSimilarity } from '../src/search/semantic/model.js';
 import { semanticQueryText, semanticNaturalQuery } from '../src/search/rank.js';
 import { semanticConstraintsMatch, hybridSearch } from '../src/search/hybrid.js';
@@ -38,7 +38,7 @@ export async function evaluateSearch(data, { embed }) {
     const filtered = new Set(filterResources(resources, { ...query.filters, history: data.history || {} }).map(resource => resource.id));
     const allowed = new Set(resources.filter(resource => filtered.has(resource.id) && semanticConstraintsMatch(resource, query.text)).map(resource => resource.id));
     const matches = vectors.filter(({ resource }) => allowed.has(resource.resourceId || resource.id)).map(({ resource, context, title }) => ({ id: resource.id,
-      score: Math.max(cosineSimilarity(vector, context), cosineSimilarity(vector, title), cosineSimilarity(natural, context), cosineSimilarity(natural, title)) }));
+      score: passageScore(resource, query.text, Math.max(cosineSimilarity(vector, context), cosineSimilarity(vector, title), cosineSimilarity(natural, context), cosineSimilarity(natural, title))) }));
     const keyword = await searchPdfCache({ all: async () => documents }, { accountId: 'evaluation', resources: resources.filter(resource => resource.source === 'LEARN'), history: data.history || {} }, query.text, query.filters);
     const semantic = passageMatches(matches, passages);
     const metadata = hybridSearch(resources, { query: query.text, ...query.filters, history: data.history || {} }, matches);

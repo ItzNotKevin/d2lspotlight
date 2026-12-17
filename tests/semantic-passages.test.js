@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { documentPassages, passageMatches, mergePassageMatches, PASSAGE_CHARS } from '../src/search/semantic/passages.js';
+import { passageScore, documentPassages, passageMatches, mergePassageMatches, PASSAGE_CHARS } from '../src/search/semantic/passages.js';
 import { pdfRevision, notesSection } from '../src/search/pdf/core.js';
 import { resourceText, embeddingFor } from '../src/search/semantic/model.js';
 import { filterResources } from '../src/learn/search.js';
@@ -79,3 +79,16 @@ test('source, section and instructor labels remain available on passage records'
   assert.equal(filterResources(passages, { instructor: 'Other instructor' }).length, 0);
 });
 
+
+test('borderline passages need a matching course and whole word in a descriptive query', () => {
+  const passage = resource('notes', { semanticPassage: true, passageText: 'Destructors release allocated memory.' });
+  const query = 'CS 246 how do objects release resources';
+  assert.equal(passageScore(passage, query, .36), .4);
+  for (const other of ['how do objects release resources', query.replace('246', '240'),
+    query.replace('release', 'releases'), 'CS246 release']) {
+    assert.equal(passageScore(passage, other, .36), .36);
+  }
+  assert.equal(passageScore(resource(), query, .36), .36);
+  assert.equal(passageScore(passage, query, .2), .2);
+  assert.equal(passageScore(passage, query, .6), .6);
+});

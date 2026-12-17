@@ -1,3 +1,4 @@
+import { extractCourseCode } from '../courseCode.js';
 import { MIN_SIMILARITY } from './config.js';
 import { pdfRevision, pdfPageUrl, notesSection } from '../pdf/core.js';
 import { isSearchableDocument, documentFormat, documentDownloadUrl } from '../documents.js';
@@ -45,6 +46,19 @@ export function documentPassages(resources, documents, { maxPassages = MAX_PASSA
   }
   const passages = groups.flatMap((chunks, group) => Array.from({ length: quotas[group] }, (_, i) => chunks[Math.floor(i * chunks.length / quotas[group])]));
   return { passages, totals };
+}
+
+// Give borderline passages a small boost only when the query supplies
+// both the course and a longer word found verbatim in the passage.
+export function passageScore(resource, query, similarity) {
+  const margin = 0.05;
+  if (!resource.semanticPassage || similarity < MIN_PASSAGE_SIMILARITY - margin || similarity >= MIN_PASSAGE_SIMILARITY) return similarity;
+  const course = extractCourseCode(query);
+  if (!course || course !== extractCourseCode(resource.course)) return similarity;
+  const words = query.toLowerCase().match(/\b[a-z]+\b/g) || [];
+  if (words.length < 5) return similarity;
+  const terms = new Set(resource.passageText.toLowerCase().match(/\b[a-z]{6,}\b/g));
+  return words.some(word => terms.has(word)) ? MIN_PASSAGE_SIMILARITY : similarity;
 }
 
 export function passageMatches(matches, resources) {
