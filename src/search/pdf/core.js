@@ -1,4 +1,4 @@
-import { prepareQuery, matchesQueryConstraints, normalizeQuery, topicPhrase, containsPhrase, rankResource } from '../rank.js';
+import { adjacentSwaps, prepareQuery, matchesQueryConstraints, normalizeQuery, topicPhrase, containsPhrase, rankResource } from '../rank.js';
 import { studyWeight } from '../relevance.js';
 import { documentDownloadUrl } from '../documents.js';
 import { mathSearchAliases } from '../ocr/math.js';
@@ -81,6 +81,7 @@ export function searchPdfPages(resource, pages, query, limit = 3) {
   const terms = parsed.topics.filter(term => !/\d|\+|#/.test(term));
   if (!terms.length) return [];
   const queryPhrase = topicPhrase(parsed);
+  const variants = new Map(terms.map(term => [term, adjacentSwaps(term)]));
   const metadata = normalizeQuery(`${resource.title} ${resource.path} ${resource.courseName} ${resource.instructor || ''}`);
   const matches = [];
   for (const { page, text: nativeText, location, ocrText, ocrAliases } of pages) {
@@ -90,15 +91,23 @@ export function searchPdfPages(resource, pages, query, limit = 3) {
       const normalized = normalizeQuery(`${text} ${variant.aliases}`);
       const words = normalized.split(' ');
       const contains = term => words.some(word => word === term || (term.length >= 4 && word === `${term}s`));
-      if (!terms.every(term => contains(term) || metadata.split(' ').includes(term)) || !terms.some(contains)) continue;
       const matched = terms.filter(contains);
+      const missing = terms.filter(term => !matched.includes(term) && !metadata.split(' ').includes(term));
+      if (missing.length > 1) continue;
+      if (missing.length) {
+        const alternatives = variants.get(missing[0]);
+        const correction = alternatives.size && words.find(word => alternatives.has(word));
+        if (!correction) continue;
+        matched.push(correction);
+      }
+      if (!matched.length) continue;
       const position = Math.max(0, text.toLowerCase().indexOf(matched[0]));
       const start = Math.max(0, position - 90);
       const snippet = `${start ? '…' : ''}${text.slice(start, start + 260)}${text.length > start + 260 ? '…' : ''}`;
       const phrase = containsPhrase(normalized, queryPhrase);
       const occurrences = matched.reduce((sum, term) => sum + Math.min(words.filter(word => word === term || word === `${term}s`).length, 10), 0);
       matches.push({ page, snippet, location, ocrMatch: variant.ocrMatch, phraseMatch: phrase && queryPhrase.split(' ').length > 1,
-        score: matched.length * 20 + (phrase ? 15 : 0) + occurrences });
+        score: matched.length * 20 + (phrase ? 15 : 0) + occurrences - (missing.length ? 10 : 0) });
       break;
     }
   }

@@ -125,3 +125,15 @@ test('instructor labels persist across refresh and worker reload, stay course-sp
   await assert.rejects(store('label-notes', { accountId: 'B', section: notesSection(resource), name: 'wrong' }));
   assert.deepEqual((await store('begin', { accountId: 'B' })).pdfLabels, {});
 });
+
+test('one swapped pair in a document term preserves exact priority and constraints', () => {
+  const content = [{ page: 1, text: 'Recursion and polymorphism. Amortized analysis.' },
+    { page: 2, text: 'Recurison' }];
+  assert.deepEqual(searchPdfPages(resource, content, 'recurison').map(r => r.page), [2, 1]);
+  for (const query of ['stat230 polymorphsim', 'amoritzed analysis']) {
+    assert.equal(searchPdfPages(resource, content, query)[0].page, 1);
+  }
+  for (const query of ['stat231 recurison', 'recurison polymorphsim', 'recurison missing']) {
+    assert.deepEqual(searchPdfPages(resource, content, query), []);
+  }
+});

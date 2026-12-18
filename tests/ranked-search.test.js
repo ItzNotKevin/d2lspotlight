@@ -41,3 +41,10 @@ test('natural filler words do not block matches and filtering happens before the
   assert.equal(searchResources(resources, { query: 'please find me lecture notes', source: 'Piazza', limit: 1 })[0].id, 'p');
   assert.equal(searchResources(resources, { query: 'please' }).length, 0);
 });
+
+test('swapped assignment letters still constrain the assignment number and course', () => {
+  const records = [resource('right', 'A2'), resource('wrong', 'Assignment 12'),
+    resource('other', 'Assignment 2', { course: 'CS 245', courseId: '245' }), resource('week', 'Week 2')];
+  assert.deepEqual(searchResources(records, { query: 'cs246 assingment 2' }).map(r => r.id), ['right']);
+  assert.deepEqual(searchResources(records, { query: 'cs246 assingment 3' }), []);
+});

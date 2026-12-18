@@ -8,10 +8,24 @@ const corpora = new WeakMap();
 const fillers = new Set(['find', 'show', 'me', 'please', 'where', 'is', 'the', 'my', 'open', 'for', 'can', 'you', 'on', 'about', 'in', 'of', 'a', 'an', 'to', 'and']);
 const resourceTerms = new Set(['note', 'notes', 'lecture', 'lectures', 'slide', 'slides', 'textbook', 'textbooks', 'document', 'documents', 'pdf', 'file', 'files', 'material', 'materials', 'resource', 'resources', 'course']);
 
+// Generate candidates once per term instead of computing edit distance
+// against every word on every document page.
+export function adjacentSwaps(word) {
+  const variants = new Set();
+  if (!/^[a-z]{6,32}$/.test(word)) return variants;
+  for (let i = 1; i < word.length; i++) {
+    if (word[i] !== word[i - 1]) variants.add(word.slice(0, i - 1) + word[i] + word[i - 1] + word.slice(i + 1));
+  }
+  return variants;
+}
+
+const assignmentTypos = adjacentSwaps('assignment');
+
 export function normalizeQuery(value) {
   return normalizeSearchText(value)
     .replace(/[_∕]/g, ' ')
     .replace(/\bweek\s*0*(\d+)\b/g, 'week $1')
+    .replace(/\b[a-z]{10}(?=\s*[-#:]?\s*\d+\b)/g, word => assignmentTypos.has(word) ? 'assignment' : word)
     .replace(/\b(?:a|assignment|assignments|assn|hw|homework)\s*[-#:]?\s*0*(\d+)\b/g, 'assignment $1')
     .replace(/\b([a-z]{2,8})[\s_-]+(\d{2,4}[a-z]?)\b/g, '$1$2')
     .replace(/[^a-z0-9+#]+/g, ' ').trim();
