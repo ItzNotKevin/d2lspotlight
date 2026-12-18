@@ -1,0 +1,895 @@
+{
+  "dataset": "benchmarks/search-evaluation.relevance.json",
+  "datasetHash": "dbfb0558d1ff923757297c6602bdc73c2ac024ad740d900a1c2bda512ba9ad42",
+  "model": "Xenova/all-MiniLM-L6-v2",
+  "evaluatedAt": "2026-12-18T20:23:16.899Z",
+  "description": "Synthetic course search cases for document retrieval, similarly named resources, filters, and plausible unanswerable queries.",
+  "queries": 62,
+  "positiveQueries": 30,
+  "noAnswerQueries": 32,
+  "hitAt1": 1,
+  "meanReciprocalRankAt5": 1,
+  "hitAt5": 1,
+  "recallAt5": 1,
+  "noAnswerFalsePositiveRate": 0.0625,
+  "rows": [
+    {
+      "query": "biol130 osmosis",
+      "filters": {},
+      "expected": [
+        "bio-transport"
+      ],
+      "top5": [
+        "bio-transport"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "why does a cell shrink when surrounded by salt water",
+      "filters": {},
+      "expected": [
+        "bio-transport"
+      ],
+      "top5": [
+        "bio-transport"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "channel proteins that let water through the membrane",
+      "filters": {},
+      "expected": [
+        "bio-transport"
+      ],
+      "top5": [
+        "bio-transport"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "chem120 molarity",
+      "filters": {},
+      "expected": [
+        "chem-solutions"
+      ],
+      "top5": [
+        "chem-solutions"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "chem120 what happens to concentration when I add more solvent",
+      "filters": {},
+      "expected": [
+        "chem-solutions"
+      ],
+      "top5": [
+        "chem-solutions"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "phys121 destructive interference",
+      "filters": {},
+      "expected": [
+        "phys-waves"
+      ],
+      "top5": [
+        "phys-waves"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "phys121 when two waves cancel each other out",
+      "filters": {},
+      "expected": [
+        "phys-waves"
+      ],
+      "top5": [
+        "phys-waves"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "stat231 bootstrap resampling",
+      "filters": {},
+      "expected": [
+        "stat-sampling"
+      ],
+      "top5": [
+        "stat-sampling"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "stat231 estimating uncertainty by drawing again from the same observations",
+      "filters": {},
+      "expected": [
+        "stat-sampling"
+      ],
+      "top5": [
+        "stat-sampling"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "cs240 amortized analysis",
+      "filters": {},
+      "expected": [
+        "cs-runtime"
+      ],
+      "top5": [
+        "cs-runtime"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "cs240 why appending is cheap even when the array sometimes has to grow",
+      "filters": {},
+      "expected": [
+        "cs-runtime"
+      ],
+      "top5": [
+        "cs-runtime"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "math138 alternating series test",
+      "filters": {},
+      "expected": [
+        "math-series"
+      ],
+      "top5": [
+        "math-series"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "math138 how far off is a sum if I stop after a few terms",
+      "filters": {},
+      "expected": [
+        "math-series"
+      ],
+      "top5": [
+        "math-series"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "econ101 opportunity cost",
+      "filters": {},
+      "expected": [
+        "econ-cost"
+      ],
+      "top5": [
+        "econ-cost"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "econ101 what you give up by choosing one option over another",
+      "filters": {},
+      "expected": [
+        "econ-cost"
+      ],
+      "top5": [
+        "econ-cost"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "hist105 primary source",
+      "filters": {},
+      "expected": [
+        "hist-sources"
+      ],
+      "top5": [
+        "hist-sources"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "hist105 how to check whether eyewitness accounts agree",
+      "filters": {},
+      "expected": [
+        "hist-sources"
+      ],
+      "top5": [
+        "hist-sources"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "week 4",
+      "filters": {
+        "courseId": "cs240"
+      },
+      "expected": [
+        "cs-runtime"
+      ],
+      "top5": [
+        "cs-runtime"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "biol130 a2",
+      "filters": {},
+      "expected": [
+        "bio-a2",
+        "bio-a2-post"
+      ],
+      "top5": [
+        "bio-a2-post",
+        "bio-a2"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "biol130 a2",
+      "filters": {
+        "source": "Piazza"
+      },
+      "expected": [
+        "bio-a2-post"
+      ],
+      "top5": [
+        "bio-a2-post"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "biol130 a2",
+      "filters": {
+        "source": "LEARN"
+      },
+      "expected": [
+        "bio-a2"
+      ],
+      "top5": [
+        "bio-a2"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "biol130 a12",
+      "filters": {},
+      "expected": [
+        "bio-a12"
+      ],
+      "top5": [
+        "bio-a12"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "biol130 a3",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "chem120 osmosis in animal cells",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "stat231 bootstrap confidence interval for the median",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "phys121 refraction through a prism",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "econ101 calculating price elasticity",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "hist105 citation style requirements",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "biol130 osmosis",
+      "filters": {
+        "source": "Piazza"
+      },
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "cs241 week 4",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "biol130 osmotic pressure calculation using van Hoff equation",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "biol130 aquaporin gene expression in kidneys",
+      "filters": {},
+      "expected": [],
+      "top5": [
+        "bio-transport"
+      ],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": true
+    },
+    {
+      "query": "biol130 osmosis lab dialysis tubing protocol",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "biol130 water movement through channel proteins",
+      "filters": {},
+      "expected": [
+        "bio-transport"
+      ],
+      "top5": [
+        "bio-transport"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "chem120 molarity titration endpoint indicator selection",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "chem120 solvent boiling point elevation formula",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "chem120 solute concentration calibration curve regression",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "chem120 effect of adding solvent on concentration",
+      "filters": {},
+      "expected": [
+        "chem-solutions"
+      ],
+      "top5": [
+        "chem-solutions"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "phys121 destructive interference double slit spacing",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "phys121 wave Doppler frequency shift equation",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "phys121 interference thin film coating thickness",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "phys121 wave cancellation by equal amplitudes",
+      "filters": {},
+      "expected": [
+        "phys-waves"
+      ],
+      "top5": [
+        "phys-waves"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "stat231 bootstrap bias correction percentile method",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "stat231 sampling variability finite population correction",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "stat231 resampling hypothesis test p value",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "stat231 sampling variability from repeated draws",
+      "filters": {},
+      "expected": [
+        "stat-sampling"
+      ],
+      "top5": [
+        "stat-sampling"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "cs240 amortized analysis Fibonacci heap deletion",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "cs240 array resizing Java memory allocator",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "cs240 constant time hash collision resolution",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "cs240 cost of expanding an array over many insertions",
+      "filters": {},
+      "expected": [
+        "cs-runtime"
+      ],
+      "top5": [
+        "cs-runtime"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "math138 alternating series absolute convergence proof",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "math138 approximation error Taylor polynomial remainder",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "math138 series test radius of convergence",
+      "filters": {},
+      "expected": [],
+      "top5": [
+        "math-series"
+      ],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": true
+    },
+    {
+      "query": "math138 error bound from next omitted term",
+      "filters": {},
+      "expected": [
+        "math-series"
+      ],
+      "top5": [
+        "math-series"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "econ101 opportunity cost production possibility frontier",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "econ101 sunk cost fallacy experimental evidence",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "econ101 opportunity cost comparative advantage trade",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "econ101 value of the best forgone alternative",
+      "filters": {},
+      "expected": [
+        "econ-cost"
+      ],
+      "top5": [
+        "econ-cost"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "hist105 primary source archival citation format",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "hist105 secondary source peer review guidelines",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "hist105 corroboration oral history interview ethics",
+      "filters": {},
+      "expected": [],
+      "top5": [],
+      "missing": [],
+      "hitAt1": false,
+      "reciprocalRankAt5": 0,
+      "hit": false,
+      "recall": null,
+      "unexpectedAnswer": false
+    },
+    {
+      "query": "hist105 comparing independent accounts for corroboration",
+      "filters": {},
+      "expected": [
+        "hist-sources"
+      ],
+      "top5": [
+        "hist-sources"
+      ],
+      "missing": [],
+      "hitAt1": true,
+      "reciprocalRankAt5": 1,
+      "hit": true,
+      "recall": 1,
+      "unexpectedAnswer": false
+    }
+  ]
+}

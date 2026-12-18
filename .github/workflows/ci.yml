@@ -25,3 +25,21 @@ jobs:
       - run: npm run build:lite
       - run: node scripts/check-lite-build.mjs
       - run: git diff --check
+  search-relevance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: semantic-assets
+          key: minilm-${{ hashFiles('src/search/semantic/config.js', 'scripts/setup-semantic.mjs') }}
+      - run: npm run setup:semantic
+      - run: npm run check:search
