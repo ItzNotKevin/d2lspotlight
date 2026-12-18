@@ -86,3 +86,16 @@ false positives concern aquaporin gene expression and series convergence.
 
 These are development cases used to tune the heuristic. Evaluate separately
 on unseen queries, especially phrases whose qualifiers use synonyms.
+
+## CI regression check
+
+Run `npm run setup:semantic` and `npm run check:search` to reproduce the
+GitHub Actions check. The ignored search-current.json holds the latest run.
+A lower first relevant rank, fewer relevant hits in the top five, or a new
+false positive fails the check even if other queries improve. The job summary
+lists each change with its filters and previous and current top five.
+
+When changing labels or adding queries, run the updated dataset against the
+base implementation and review the results before replacing
+benchmarks/search-relevance.baseline.json. Dataset hash mismatches fail the
+check so a new dataset cannot silently invalidate the comparison.

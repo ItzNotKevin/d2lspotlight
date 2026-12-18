@@ -29,7 +29,8 @@
     "benchmark:ocr": "node scripts/benchmark-ocr.mjs",
     "setup:ocr": "node scripts/setup-ocr.mjs",
     "evaluate:search": "node scripts/evaluate-search.mjs",
-    "compare:search": "node scripts/compare-search.mjs"
+    "compare:search": "node scripts/compare-search.mjs",
+    "check:search": "node scripts/evaluate-search.mjs benchmarks/search-evaluation.relevance.json > search-current.json && node scripts/compare-search.mjs benchmarks/search-relevance.baseline.json search-current.json"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.1",
