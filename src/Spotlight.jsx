@@ -201,7 +201,7 @@ function SearchResultsContainer({ listRef, results, query, selectedIndex, onHove
   );
 }
 
-export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = () => {}, resources = sampleResources, demo = true, connection = null, courseLabel = 'MATH 239', footer = 'Sample resources · design preview', courses = [], history = EMPTY_HISTORY, onResourceOpen = () => {}, remoteResults = null, onQueryChange, onSearch, semanticEnabled = false, pdfSearchEnabled = true, pdfRevision = 0, onFiltersChange, onLabelNotes, packStorageKey = null, assignments, failedAssignmentCourses = [], previewRefresh }) {
+export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = () => {}, resources = sampleResources, demo = true, connection = null, courseLabel = 'MATH 239', footer = 'Sample resources · design preview', courses = [], history = EMPTY_HISTORY, onResourceOpen = () => {}, searches = [], onRemoveSearch, remoteResults = null, onQueryChange, onSearch, semanticEnabled = false, pdfSearchEnabled = true, pdfRevision = 0, onFiltersChange, onLabelNotes, packStorageKey = null, assignments, failedAssignmentCourses = [], previewRefresh }) {
   const shortcuts = [
     { id: 'all', label: 'All courses', shortLabel: 'All', icon: LayoutGrid },
     ...(demo ? [{ id: 'course', label: courseLabel, shortLabel: 'Course', icon: BookOpen }] : []),
@@ -348,13 +348,13 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
     setSelectedIndex(0);
   }
 
-  function openResource(resource) {
+  function openResource(resource, query) {
     if (!resource) return;
     if (!demo) {
       if (!canOpenResource(resource.url)) return;
       const url = new URL(resource.url);
       window.open(url.href, '_blank', 'noopener,noreferrer');
-      onResourceOpen(resource);
+      onResourceOpen(resource, query);
       return;
     }
     setNotice(`Sample link · ${resource.title}`);
@@ -362,9 +362,16 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
     noticeTimer.current = setTimeout(() => setNotice(''), 3200);
   }
 
-  function selectResult(index) { openResource(searchResults[index]); }
+  function selectResult(index) { openResource(searchResults[index], searchValue); }
 
+  const showSearches = !hasQuery && searches.length > 0 && remoteResults === null;
+  const recentRef = useRef(null);
   function handleInputKeyDown(event) {
+    if (showSearches && event.key === 'ArrowUp' && !selectedIndex) {
+      event.preventDefault();
+      recentRef.current?.querySelector('[data-query]')?.focus();
+      return;
+    }
     if (event.key === 'ArrowDown' && searchResults.length) {
       event.preventDefault();
       keyboardMoved.current = true;
@@ -454,6 +461,21 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
                 expanded={expanded}
                 activeId={expanded && searchResults[selectedIndex] ? `ls-option-${selectedIndex}` : undefined}
               />
+              {showSearches && <div className="ls-recent-queries" role="group" aria-label="Recent searches" ref={recentRef}
+                onKeyDown={event => {
+                  if (!['ArrowLeft', 'ArrowRight', 'ArrowDown'].includes(event.key)) return;
+                  event.preventDefault();
+                  const buttons = [...event.currentTarget.querySelectorAll('[data-query]')];
+                  const next = buttons.indexOf(event.target) + (event.key === 'ArrowRight' ? 1 : -1);
+                  (event.key === 'ArrowDown' ? inputRef.current : buttons[next] || inputRef.current)?.focus();
+                }}>
+                <strong>Recent searches</strong>
+                <button className="ls-chip" onClick={() => { onRemoveSearch(null); inputRef.current?.focus(); }}>Clear all</button>
+                {searches.map(({ query }) => <span key={query}>
+                  <button className="ls-chip" data-query title={query} onClick={() => { changeSearch(query); inputRef.current?.focus(); }}>{query}</button>
+                  <button className="ls-chip" aria-label={`Remove search ${query}`} onClick={() => { onRemoveSearch(query); inputRef.current?.focus(); }}><X size={12} /></button>
+                </span>)}
+              </div>}
               <AnimatePresence initial={false}>
                 {expanded ? (
                   <motion.div

@@ -229,3 +229,8 @@
 .ls-radar-details { padding: 4px 8px 10px; }
 .ls-radar-links li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin: 5px 0; }
 .ls-radar-change { color: #875334; }
+
+.ls-recent-queries { display: flex; align-items: center; overflow-x: auto; gap: 8px; padding: 8px 16px; flex: none; font-size: 12px; white-space: nowrap; scrollbar-width: thin; }
+.ls-recent-queries > span { display: flex; }
+.ls-recent-queries [data-query] { display: block; max-width: 26ch; overflow: hidden; text-overflow: ellipsis; border-radius: 5px 0 0 5px; }
+.ls-recent-queries span button + button { border-radius: 0 5px 5px 0; border-left: 0; }
