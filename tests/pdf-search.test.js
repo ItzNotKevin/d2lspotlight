@@ -137,3 +137,14 @@ test('one swapped pair in a document term preserves exact priority and constrain
     assert.deepEqual(searchPdfPages(resource, content, query), []);
   }
 });
+
+test('document cache carries the corrected word into long result previews', async () => {
+  const { matchingSnippet } = await import('../src/search/snippet.js');
+  const text = 'Analysis ' + 'example '.repeat(60) + 'Recursion ' + 'example '.repeat(60);
+  const cache = { all: async () => [{ ...document, pages: [{ page: 1, text }] }] };
+  const [result] = await searchPdfCache(cache, index, 'analysis recurison');
+  assert.equal(result.correctedTerm, 'recursion');
+  assert.match(matchingSnippet(result, 'analysis recurison'), /Recursion/);
+  const [exact] = await searchPdfCache(cache, index, 'recursion');
+  assert.equal(exact.correctedTerm, undefined);
+});
