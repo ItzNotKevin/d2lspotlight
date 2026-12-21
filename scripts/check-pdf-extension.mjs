@@ -384,6 +384,28 @@ try {
   assert.equal(opened, `${origin}/content/enforced/230/notes.pdf#page=2`);
   const history = await until(() => evaluate(background, "chrome.storage.local.get('learnSpotlightIndexV1')"), saved => Object.keys(saved.learnSpotlightIndexV1.history).length === 1, 'Opening a page must record original-resource history');
   assert.equal(Object.keys(history.learnSpotlightIndexV1.history)[0], `${origin}:fixture-account:230:230`);
+  assert.equal(history.learnSpotlightIndexV1.searches[0].query, 'permutation');
+  await change('input[type=search]', '');
+  await until(() => evaluate(page, `${root}.querySelector('[data-query]')?.textContent`),
+    value => value === 'permutation', 'An opened search should appear with an empty input');
+  await evaluate(page, `${root}.querySelector('input[type=search]').focus()`);
+  for (const [key, windowsVirtualKeyCode] of [['ArrowUp', 38], ['Enter', 13]]) {
+    for (const type of ['keyDown', 'keyUp']) {
+      const text = type === 'keyDown' && key === 'Enter' ? '\r' : undefined;
+      await call('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode, text }, page);
+    }
+    if (key === 'ArrowUp') assert.equal(await evaluate(page, `${root}.activeElement?.textContent`), 'permutation');
+  }
+  await until(() => evaluate(page, `${root}.querySelector('input[type=search]').value`),
+    value => value === 'permutation', 'ArrowUp and Enter should replay a recent query');
+  await change('input[type=search]', '');
+  await until(() => evaluate(page, `Boolean(${root}.querySelector('[aria-label="Remove search permutation"]'))`),
+    Boolean, 'Remove recent query');
+  await evaluate(page, `${root}.querySelector('[aria-label="Remove search permutation"]').click()`);
+  await until(() => evaluate(page, `Boolean(${root}.querySelector('[data-query]'))`),
+    visible => !visible, 'Removed query should disappear');
+  await change('input[type=search]', 'permutation');
+  await until(rows, text => text?.includes('PDF page 2'), 'Restore the PDF search');
   await evaluate(background, 'chrome.offscreen.closeDocument()');
   const stored = await evaluate(background, `(async () => {
     const tab = (await chrome.tabs.query({})).find(tab => tab.url === '${origin}/');

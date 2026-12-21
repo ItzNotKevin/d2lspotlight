@@ -1,6 +1,16 @@
 import { deduplicateSiteCandidates } from '../sites/core.js';
 export const CACHE_KEY = 'learnSpotlightIndexV1';
-export const emptyIndex = () => ({ version: 1, accountId: null, courses: [], resources: [], assignments: [], failedAssignmentCourses: [], siteResources: [], courseSites: [], history: {}, pdfLabels: {}, updatedAt: null, failedCourses: [], generation: null });
+export const emptyIndex = () => ({ version: 1, accountId: null, courses: [], resources: [], assignments: [], failedAssignmentCourses: [], siteResources: [], courseSites: [], history: {}, searches: [], pdfLabels: {}, updatedAt: null, failedCourses: [], generation: null });
+
+export function recentSearches(...lists) {
+  const seen = new Set();
+  return lists.flat().filter(Boolean).sort((a, b) => b.time - a.time).filter(({ query }) => {
+    const key = query.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 10);
+}
 
 // Only the service worker mutates storage. Its message queue serializes writes
 // from multiple tabs so indexing cannot overwrite a recently opened resource.
@@ -79,9 +89,19 @@ export function createIndexStore(storage, key = CACHE_KEY) {
         courses: current.courses.map((course) => course.id === payload.courseId ? { ...course, name } : course),
         resources: current.resources.map((resource) => resource.courseId === payload.courseId ? { ...resource, course: name, courseName: name } : resource) };
     } else if (action === 'opened') {
+      if (payload.accountId !== undefined && current.accountId !== payload.accountId) return current;
       if (![...current.resources, ...(current.siteResources || [])].some((item) => item.id === payload.id)) return current;
       const history = { ...current.history, [payload.id]: Date.now() };
       next = { ...current, history: Object.fromEntries(Object.entries(history).sort((a, b) => b[1] - a[1]).slice(0, 100)) };
+      const query = payload.query?.trim().replace(/\s+/g, ' ');
+      if (current.accountId && payload.accountId === current.accountId && query && query.length <= 256) {
+        next.searches = recentSearches([{ query, time: Date.now() }], current.searches);
+      }
+    } else if (action === 'remove-search') {
+      if (!current.accountId || current.accountId !== payload.accountId) return current;
+      const searches = payload.query === null ? [] : (current.searches || []).filter(
+        item => item.query.toLowerCase() !== payload.query.toLowerCase());
+      next = { ...current, searches };
     } else if (action === 'clear') {
       next = emptyIndex();
     } else throw new Error('Unknown index action.');

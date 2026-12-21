@@ -5,7 +5,7 @@ import { packStorageKey } from './packs/core.js';
 import { Spotlight } from './Spotlight.jsx';
 import { RememberedSection } from './settings/RememberedSection.jsx';
 import { createLearnClient, LEARN_ORIGIN } from './learn/client.js';
-import { CACHE_KEY, emptyIndex, indexMessage } from './learn/cache.js';
+import { CACHE_KEY, emptyIndex, indexMessage, recentSearches } from './learn/cache.js';
 import { REFRESH_INTERVAL, refreshCourses } from './learn/sync.js';
 import { usePiazzaIndex } from './piazza/usePiazzaIndex.jsx';
 import { piazzaIndexMessage } from './piazza/cache.js';
@@ -209,10 +209,10 @@ export function LearnSpotlight(props) {
     } catch (error) { setMessage(error.message); }
   }
 
-  function recordOpen(resource) {
+  function recordOpen(resource, query) {
     if (resource.source === 'LEARN' && isSearchableDocument(resource)) pdfMessage('touch', { resourceId: resource.resourceId || resource.id, accountId: index.accountId }).catch(() => {});
     const send = resource.source === 'Piazza' ? piazzaIndexMessage : indexMessage;
-    send('opened', { id: resource.resourceId || resource.id }).catch(() => setMessage('Opened resource, but could not save recent history.'));
+    send('opened', { query, accountId: resource.source === 'Piazza' ? piazza.index.accountId : index.accountId, id: resource.resourceId || resource.id }).catch(() => setMessage('Opened resource, but could not save recent history.'));
   }
 
   const connection = (
@@ -280,7 +280,15 @@ export function LearnSpotlight(props) {
     [...(learnSearchReady ? index.resources.filter(resource => accessibleCourses.includes(resource.courseId)) : []).map((resource) => ({ ...resource, source: 'LEARN', notesSection: notesSection(resource), instructor: index.pdfLabels?.[notesSection(resource)] || '' })), ...(learnSearchReady ? (index.siteResources || []).filter(resource => accessibleCourses.includes(resource.courseId)) : []), ...piazza.index.resources], associations.key === associationKey ? associations.pairs : {}), [index, piazza.index, associations, associationKey, learnSearchReady, accessibleCourses]);
   const history = React.useMemo(() => ({ ...index.history, ...piazza.index.history }), [index.history, piazza.index.history]);
 
+  function removeSearch(query) {
+    const updates = [];
+    if (learnSearchReady) updates.push(indexMessage('remove-search', { accountId: index.accountId, query }));
+    if (piazza.index.accountId) updates.push(piazzaIndexMessage('remove-search', { accountId: piazza.index.accountId, query }));
+    Promise.all(updates).catch(() => setMessage('Could not remove recent searches.'));
+  }
+
   return <Spotlight {...props}
+    searches={recentSearches(learnSearchReady && index.searches, piazza.index.searches)} onRemoveSearch={removeSearch}
     assignments={learnSearchReady ? (index.assignments || []).filter(item => accessibleCourses.includes(item.courseId)) : undefined}
     failedAssignmentCourses={learnSearchReady ? (index.failedAssignmentCourses || []).filter(id => accessibleCourses.includes(id)) : []}
     packStorageKey={learnSearchReady ? packStorageKey(index.accountId, piazza.index.accountId) : null} resources={combined.resources} courses={combined.courses} history={history}
