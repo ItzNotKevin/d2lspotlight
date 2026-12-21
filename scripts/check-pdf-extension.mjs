@@ -323,6 +323,11 @@ try {
       element.dispatchEvent(new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true, composed: true }));
     })()`);
   }
+  await change('input[type=search]', 'permutaiton');
+  await until(() => evaluate(page, `Array.from(${root}.querySelectorAll('[role=option]')).some(row =>
+    row.querySelector('.ls-match-reason')?.textContent === 'Similar spelling · PDF text · page 2' &&
+    Array.from(row.querySelectorAll('.ls-row-snippet mark')).some(mark => mark.textContent.toLowerCase() === 'permutation'))`),
+    Boolean, 'A swapped pair should highlight the actual PDF word and preserve its page');
   const rows = () => evaluate(page, `${root}?.querySelector('[role=listbox]')?.textContent`);
   await change('input[type=search]', 'permutation');
   const matched = await until(rows, text => text?.includes('PDF page 2') && text.includes('STAT_231'), 'PDF contents must match across courses');

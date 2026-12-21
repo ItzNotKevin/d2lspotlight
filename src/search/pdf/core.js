@@ -94,19 +94,20 @@ export function searchPdfPages(resource, pages, query, limit = 3) {
       const matched = terms.filter(contains);
       const missing = terms.filter(term => !matched.includes(term) && !metadata.split(' ').includes(term));
       if (missing.length > 1) continue;
+      let correctedTerm;
       if (missing.length) {
         const alternatives = variants.get(missing[0]);
-        const correction = alternatives.size && words.find(word => alternatives.has(word));
-        if (!correction) continue;
-        matched.push(correction);
+        correctedTerm = alternatives.size && words.find(word => alternatives.has(word));
+        if (!correctedTerm) continue;
+        matched.push(correctedTerm);
       }
       if (!matched.length) continue;
-      const position = Math.max(0, text.toLowerCase().indexOf(matched[0]));
+      const position = Math.max(0, text.toLowerCase().indexOf(correctedTerm || matched[0]));
       const start = Math.max(0, position - 90);
       const snippet = `${start ? '…' : ''}${text.slice(start, start + 260)}${text.length > start + 260 ? '…' : ''}`;
       const phrase = containsPhrase(normalized, queryPhrase);
       const occurrences = matched.reduce((sum, term) => sum + Math.min(words.filter(word => word === term || word === `${term}s`).length, 10), 0);
-      matches.push({ page, snippet, location, ocrMatch: variant.ocrMatch, phraseMatch: phrase && queryPhrase.split(' ').length > 1,
+      matches.push({ page, snippet, correctedTerm, location, ocrMatch: variant.ocrMatch, phraseMatch: phrase && queryPhrase.split(' ').length > 1,
         score: matched.length * 20 + (phrase ? 15 : 0) + occurrences - (missing.length ? 10 : 0) });
       break;
     }

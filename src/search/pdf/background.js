@@ -61,7 +61,7 @@ export async function searchPdfCache(cache, index, query, filters = {}) {
     for (const evidence of searchPdfPages(resource, document.pages, query)) {
       matches.push({ ...resource, id: `${resource.id}:page:${evidence.page}`, resourceId: resource.id,
         url: documentFormat(resource) === 'PDF' ? pdfPageUrl(resource, evidence.page) : resource.url, parentUrl: resource.url, pdfMatch: true,
-        documentLocation: evidence.location,
+        documentLocation: evidence.location, correctedTerm: evidence.correctedTerm,
         ocrMatch: evidence.ocrMatch,
         pdfPage: evidence.page, snippet: evidence.snippet, pdfScore: evidence.score, pdfPhraseMatch: evidence.phraseMatch, pdfPartial: document.partial });
     }

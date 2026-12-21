@@ -123,7 +123,7 @@ function SearchResultCard({ id, resource, query, selected, onSelect, onHover }) 
   const snippet = matchingSnippet(resource, query);
   let destination = '';
   try { destination = new URL(resource.url).hostname; } catch {}
-  const fuzzy = query.trim() && rankResource(resource, prepareQuery(query))?.fuzzy;
+  const fuzzy = !resource.pdfMatch && query.trim() && rankResource(resource, prepareQuery(query))?.fuzzy;
   const Icon = resource.type === 'SLIDES' ? Presentation : resource.type === 'PDF' ? BookOpen : FileText;
   // Selection follows mouse movement, not mouse position, so rows sliding under
   // a resting cursor (typing, keyboard scrolling) don't steal the selection.
@@ -156,8 +156,8 @@ function SearchResultCard({ id, resource, query, selected, onSelect, onHover }) 
           <span className="ls-row-path"><HighlightText text={resource.path} query={query} /></span>
         </span>
         {resource.source === 'Website' && destination && <span className="ls-row-origin">{resource.websiteReference ? 'Reference destination' : 'Course website'} · {destination}</span>}
-        {snippet && <span className="ls-row-snippet"><HighlightText text={snippet} query={query} /></span>}
-        {query.trim() && <span className="ls-match-reason">{fuzzy ? 'Similar spelling' : matchExplanation(resource, query)}</span>}
+        {snippet && <span className="ls-row-snippet"><HighlightText text={snippet} query={resource.correctedTerm ? `${query} ${resource.correctedTerm}` : query} /></span>}
+        {query.trim() && <span className="ls-match-reason">{resource.correctedTerm && 'Similar spelling · '}{fuzzy ? 'Similar spelling' : matchExplanation(resource, query)}</span>}
       </span>
       <ChevronRight className="ls-chevron" size={16} strokeWidth={1.7} aria-hidden="true" />
     </button>
