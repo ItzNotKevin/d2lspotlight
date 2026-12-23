@@ -110,3 +110,9 @@ test('short topics, questions and paraphrases retain semantic scores', () => {
     assert.equal(passageScore(passage, query, .55), .55);
   }
 });
+
+test('shared opening terms cannot carry a weak match missing the specific topic', () => {
+  const passage = { semanticPassage: true, passageText: 'The alternating series test applies to decreasing terms.' };
+  assert.ok(passageScore(passage, 'math138 series test radius of convergence', .65) < .4);
+  assert.equal(passageScore(passage, 'math138 alternating series test', .65), .65);
+});

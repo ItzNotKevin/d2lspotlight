@@ -1,3 +1,5 @@
+import { searchPlan } from './search/operators.js';
+import { combineSearch } from './search/results.js';
 import { AssignmentRadar } from './assignments/AssignmentRadar.jsx';
 import { isDueThisWeek } from './assignments/core.js';
 import { AssignmentPacks } from './packs/AssignmentPacks.jsx';
@@ -8,12 +10,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, ChevronRight, Clock3, FileText, LayoutGrid, Presentation, Search, X } from 'lucide-react';
 
 import { prepareQuery, rankResource } from './search/rank.js';
-import { hybridSearch } from './search/hybrid.js';
 import { useSemanticSearch } from './search/semantic/useSemanticSearch.jsx';
 import { sampleResources } from './sampleResources.js';
 import { usePdfSearch } from './search/pdf/usePdfSearch.jsx';
-import { mergePassageMatches } from './search/semantic/passages.js';
-import { mergePdfResults } from './search/pdf/core.js';
 import { filterResources } from './learn/search.js';
 import { matchingSnippet } from './search/snippet.js';
 import { isSearchableDocument, documentLocation } from './search/documents.js';
@@ -238,10 +237,11 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
   const renderRadar = onSaveDraft => radarEnabled && <AssignmentRadar assignments={assignments}
     failedCourses={failedAssignmentCourses} courses={courses} resources={resources} query={searchValue}
     courseId={courseId} onOpen={openResource} onSaveDraft={onSaveDraft} previewRefresh={previewRefresh} />;
+  const { query, constraints } = useMemo(() => searchPlan(searchValue), [searchValue]);
   const semantic = useSemanticSearch({ enabled: semanticEnabled && !dueThisWeek && !demo && remoteResults === null,
-    isOpen, resources, query: searchValue, courseId, source, documents, recent, history, notesSection, instructor, documentId, revision: pdfRevision });
+    isOpen, resources, query, constraints, courseId, source, documents, recent, history, notesSection, instructor, documentId, revision: pdfRevision });
   const filters = useMemo(() => ({ courseId, source, documents, recent, notesSection, instructor, documentId }), [courseId, source, documents, recent, notesSection, instructor, documentId]);
-  const pdf = usePdfSearch({ isOpen: isOpen && !dueThisWeek && pdfSearchEnabled && !demo && remoteResults === null, query: searchValue, filters, resources, revision: pdfRevision, history });
+  const pdf = usePdfSearch({ isOpen: isOpen && !dueThisWeek && pdfSearchEnabled && !demo && remoteResults === null, query, filters: { ...filters, constraints }, resources, revision: pdfRevision, history });
   useEffect(() => { onFiltersChange?.(filters); }, [filters, onFiltersChange]);
   const scopedPdfs = useMemo(() => filterResources(resources, { courseId, source, documentId }).filter(resource => isSearchableDocument(resource)), [resources, courseId, source, documentId]);
   const sections = [...new Map(scopedPdfs.filter(resource => resource.notesSection).map(resource => [resource.notesSection, resource])).values()];
@@ -254,7 +254,8 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
   const searchResults = useMemo(() => {
     if (remoteResults !== null) return remoteResults;
     if (dueThisWeek) return [];
-    if (!demo) return mergePdfResults(hybridSearch(resources, { query: searchValue, ...filters, history }, semantic.matches), mergePassageMatches(pdf.matches, semantic.passageMatches), 100, searchValue);
+    if (!demo) return combineSearch(resources, { query, constraints, rawQuery: searchValue, ...filters, history, searches },
+      semantic.matches, pdf.matches, semantic.passageMatches);
     if (!hasQuery) return [];
     return resources.filter((resource) =>
       matches(resource, searchValue) &&
@@ -262,7 +263,7 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
       (!documents || ['PDF', 'DOC', 'NOTES', 'SLIDES'].includes(resource.type)) &&
       (!recent || resource.recent)
     );
-  }, [resources, courseLabel, documents, hasQuery, recent, scope, searchValue, demo, courseId, source, history, remoteResults, dueThisWeek, semantic.matches, semantic.passageMatches, filters, pdf.matches]);
+  }, [query, constraints, searches, resources, courseLabel, documents, hasQuery, recent, scope, searchValue, demo, courseId, source, history, remoteResults, dueThisWeek, semantic.matches, semantic.passageMatches, filters, pdf.matches]);
 
   useEffect(() => () => clearTimeout(noticeTimer.current), []);
 

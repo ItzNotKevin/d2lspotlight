@@ -58,13 +58,14 @@ function missingQualifiers(query, text) {
   if (terms.length < 4) return false;
   const words = new Set(text.toLowerCase().match(/\b[a-z]{4,}\b/g));
   const supported = term => words.has(term) || words.has(term + 's') || (term.endsWith('s') && words.has(term.slice(0, -1)));
-  return supported(terms[0]) && terms.slice(-3).every(term => !supported(term));
+  return supported(terms[0]) && terms.slice(-2).every(term => !supported(term))
+    && terms.filter(supported).length <= terms.length / 2;
 }
 
 export function passageScore(resource, query, similarity) {
   const margin = 0.05;
   if (!resource.semanticPassage || similarity < MIN_PASSAGE_SIMILARITY - margin) return similarity;
-  if (missingQualifiers(query, resource.passageText)) return similarity * 0.6;
+  if (missingQualifiers(query, resource.passageText)) return similarity * 0.5;
   if (similarity >= MIN_PASSAGE_SIMILARITY) return similarity;
 
   // Give borderline passages a small boost when the course and a long word match.

@@ -53,12 +53,12 @@ export async function pdfStatus(cache, index) {
 export async function searchPdfCache(cache, index, query, filters = {}) {
   const resources = index.resources.map(resource => ({ ...resource, source: 'LEARN',
     notesSection: notesSection(resource), instructor: index.pdfLabels?.[notesSection(resource)] || '' }));
-  const allowed = new Map(filterResources(resources, { ...filters, history: index.history }).map(resource => [resource.id, resource]));
+  const allowed = new Map(filterResources(resources, { ...filters, parentOnly: true, history: index.history }).map(resource => [resource.id, resource]));
   const matches = [];
   for (const document of await cache.all()) {
     const resource = allowed.get(document.id);
     if (!resource || !currentDocument(document, index)) continue;
-    for (const evidence of searchPdfPages(resource, document.pages, query)) {
+    for (const evidence of searchPdfPages(resource, document.pages, query, 3, filters.constraints)) {
       matches.push({ ...resource, id: `${resource.id}:page:${evidence.page}`, resourceId: resource.id,
         url: documentFormat(resource) === 'PDF' ? pdfPageUrl(resource, evidence.page) : resource.url, parentUrl: resource.url, pdfMatch: true,
         documentLocation: evidence.location, correctedTerm: evidence.correctedTerm,

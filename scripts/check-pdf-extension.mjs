@@ -749,6 +749,12 @@ try {
   assert.equal(await evaluate(officePage, `${root}.querySelector('input[type=search]').value`), 'permutation');
   await officeQuery('cs246 permutation');
   await until(() => evaluate(officePage, `${root}.querySelector('[role=listbox]').textContent`), text => text.includes('Slide 2') && text.includes('Paragraphs 1–2'), 'Search still works after all filters are cleared');
+  await officeQuery('cs246 type:pptx "permutation"');
+  await until(() => evaluate(officePage, `${root}.querySelector('[role=listbox]').textContent`),
+    text => text.includes('Slide 2') && !text.includes('Paragraphs'), 'Type and phrase filters must narrow Office matches');
+  await officeQuery('cs246 permutation');
+  await until(() => evaluate(officePage, `${root}.querySelector('[role=listbox]').textContent`),
+    text => text.includes('Slide 2') && text.includes('Paragraphs 1–2'), 'Removing operators restores both files');
 
   await until(() => evaluate(officePage, `Array.from(${root}.querySelectorAll('.ls-settings-group')).map(section => section.open).join(',')`), value => value === 'false,true,false', 'A new tab must restore each saved settings section independently');
 

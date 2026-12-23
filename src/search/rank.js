@@ -10,9 +10,9 @@ const resourceTerms = new Set(['note', 'notes', 'lecture', 'lectures', 'slide', 
 
 // Generate candidates once per term instead of computing edit distance
 // against every word on every document page.
-export function adjacentSwaps(word) {
+export function adjacentSwaps(word, allowShort = false) {
   const variants = new Set();
-  if (!/^[a-z]{6,32}$/.test(word)) return variants;
+  if (!/^[a-z]{4,32}$/.test(word) || (!allowShort && word.length < 6)) return variants;
   for (let i = 1; i < word.length; i++) {
     if (word[i] !== word[i - 1]) variants.add(word.slice(0, i - 1) + word[i] + word[i - 1] + word.slice(i + 1));
   }
