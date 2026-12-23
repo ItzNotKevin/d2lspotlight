@@ -38,6 +38,21 @@ For a smaller build without experimental handwriting recognition, use `npm run b
 4. Press **⌘⇧K** on Mac or **Ctrl+Shift+K** on Windows/Linux, or click the extension icon.
 5. Leave Spotlight open while courses load, then search a resource title, course code, module, or document passage.
 
+### Search shortcuts
+
+Combine operators in the Spotlight input. For example, try `cs246 "rule of five" type:pdf -solutions`.
+
+| Input | Effect |
+| --- | --- |
+| `"binary search"` | Require the words together, ignoring case and punctuation separators |
+| `-solutions` | Exclude matches containing the word in the resource metadata or matching page or passage |
+| `from:piazza` | Restrict to `learn`, `piazza` or `website` |
+| `type:pptx` | Restrict to `pdf`, `pptx`, `docx`, `slides`, `notes`, `doc`, `link` or `post` |
+| `week:5` | Match Week 5 or Wk 5 in the title or path |
+| `after:2026-09-15` | Require a known modification time after midnight UTC on that date |
+
+Operators work alongside active filters. Remove them by editing the query. Opening the same resource twice for a recent search gives it a small local ranking boost on repeat metadata searches, capped at 5%. Assignment numbers and date ordering take precedence. Removing the saved query also removes its preference.
+
 Use **Clear filters** to reset active source, course, document, recent, section, and instructor filters while keeping your search query. Settings remembers which source groups you expand on this device.
 
 The keyboard button in the footer shows navigation keys and the default launch shortcuts. Use ↑/↓ to select a result and Enter to open it. Esc clears the query first, then closes Spotlight. If Chrome has not assigned the shortcut, configure it at `chrome://extensions/shortcuts`.

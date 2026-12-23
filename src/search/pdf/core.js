@@ -1,3 +1,4 @@
+import { matchesOperators } from '../operators.js';
 import { adjacentSwaps, prepareQuery, matchesQueryConstraints, normalizeQuery, topicPhrase, containsPhrase, rankResource } from '../rank.js';
 import { studyWeight } from '../relevance.js';
 import { documentDownloadUrl } from '../documents.js';
@@ -75,19 +76,44 @@ export async function extractDocumentText(pdf, check = () => {}) {
     emptyPages: pages.filter(page => !page.text.trim()).length };
 }
 
-export function searchPdfPages(resource, pages, query, limit = 3) {
+// Sliding window over matched words. Prefer a compact explanation over
+// scattered mentions, and put the strongest evidence inside the preview.
+function bestWindow(text, terms) {
+  const wanted = new Set(terms);
+  const hits = [];
+  const counts = new Map();
+  let left = 0, start = 0, width = Infinity;
+  for (const token of text.matchAll(/[a-z0-9+#]+/gi)) {
+    const word = token[0].toLowerCase();
+    const key = wanted.has(word) ? word : word.replace(/s$/, '');
+    if (!wanted.has(key)) continue;
+    hits.push({ key, index: token.index });
+    counts.set(key, (counts.get(key) || 0) + 1);
+    while (counts.size === wanted.size) {
+      const first = hits[left++];
+      const span = token.index + word.length - first.index;
+      if (span < width) { width = span; start = first.index; }
+      if (counts.get(first.key) === 1) counts.delete(first.key);
+      else counts.set(first.key, counts.get(first.key) - 1);
+    }
+  }
+  return { start: Number.isFinite(width) ? start : hits[0]?.index || 0, width };
+}
+
+export function searchPdfPages(resource, pages, query, limit = 3, constraints) {
   const parsed = prepareQuery(query);
   if (!matchesQueryConstraints(resource, parsed)) return [];
   const terms = parsed.topics.filter(term => !/\d|\+|#/.test(term));
   if (!terms.length) return [];
   const queryPhrase = topicPhrase(parsed);
-  const variants = new Map(terms.map(term => [term, adjacentSwaps(term)]));
+  const variants = new Map(terms.map(term => [term, adjacentSwaps(term, terms.length > 1)]));
   const metadata = normalizeQuery(`${resource.title} ${resource.path} ${resource.courseName} ${resource.instructor || ''}`);
   const matches = [];
   for (const { page, text: nativeText, location, ocrText, ocrAliases } of pages) {
     for (const variant of [{ text: nativeText, aliases: mathSearchAliases(nativeText), ocrMatch: false },
       ...(ocrText || ocrAliases ? [{ text: `${ocrText || ''}\n${nativeText}`, aliases: ocrAliases || '', ocrMatch: true }] : [])]) {
       const text = variant.text;
+      if (!matchesOperators(resource, constraints, text)) continue;
       const normalized = normalizeQuery(`${text} ${variant.aliases}`);
       const words = normalized.split(' ');
       const contains = term => words.some(word => word === term || (term.length >= 4 && word === `${term}s`));
@@ -96,19 +122,24 @@ export function searchPdfPages(resource, pages, query, limit = 3) {
       if (missing.length > 1) continue;
       let correctedTerm;
       if (missing.length) {
+        if (missing[0].length < 6 && !matched.some(term => term.length >= 6)) continue;
         const alternatives = variants.get(missing[0]);
         correctedTerm = alternatives.size && words.find(word => alternatives.has(word));
         if (!correctedTerm) continue;
         matched.push(correctedTerm);
       }
       if (!matched.length) continue;
-      const position = Math.max(0, text.toLowerCase().indexOf(correctedTerm || matched[0]));
-      const start = Math.max(0, position - 90);
+      const window = bestWindow(text, matched);
+      const lower = text.toLowerCase();
+      const phraseAt = queryPhrase ? lower.indexOf(queryPhrase) : -1;
+      const correctionAt = correctedTerm && window.width > 260 ? lower.indexOf(correctedTerm) : -1;
+      const position = correctionAt >= 0 ? correctionAt : phraseAt >= 0 ? phraseAt : window.start;
+      const start = Math.max(0, position - (window.width <= 260 ? Math.min(90, 260 - window.width) : 90));
       const snippet = `${start ? '…' : ''}${text.slice(start, start + 260)}${text.length > start + 260 ? '…' : ''}`;
       const phrase = containsPhrase(normalized, queryPhrase);
       const occurrences = matched.reduce((sum, term) => sum + Math.min(words.filter(word => word === term || word === `${term}s`).length, 10), 0);
       matches.push({ page, snippet, correctedTerm, location, ocrMatch: variant.ocrMatch, phraseMatch: phrase && queryPhrase.split(' ').length > 1,
-        score: matched.length * 20 + (phrase ? 15 : 0) + occurrences - (missing.length ? 10 : 0) });
+        score: matched.length * 20 + (phrase ? 15 : matched.length > 1 && window.width <= 100 ? 5 : 0) + occurrences - (missing.length ? 10 : 0) });
       break;
     }
   }

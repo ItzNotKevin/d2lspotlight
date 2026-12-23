@@ -16,6 +16,8 @@ test('only opened results save queries, scoped to the current account', async ()
   for (let i = 0; i < 12; i++) await open('notes ' + i);
   const saved = await open(' NOTES   3 ');
   assert.equal(saved.searches.length, 10);
+  assert.equal(saved.searches[0].resourceId, 'a');
+  assert.equal(saved.searches[0].count, 2);
   assert.equal(saved.searches[0].query, 'NOTES 3');
   assert.equal((await store('remove-search', { accountId, query: 'notes 3' })).searches.length, 9);
   assert.deepEqual((await store('remove-search', { accountId, query: null })).searches, []);

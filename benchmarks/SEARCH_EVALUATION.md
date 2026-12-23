@@ -99,3 +99,13 @@ When changing labels or adding queries, run the updated dataset against the
 base implementation and review the results before replacing
 benchmarks/search-relevance.baseline.json. Dataset hash mismatches fail the
 check so a new dataset cannot silently invalidate the comparison.
+
+## Page accuracy and latency
+
+Use `node scripts/evaluate-search.mjs --stress` for 40 repeated synthetic tasks across eight courses. The 320 queries include 144 page targets and 16 no-answer cases. The tasks share content and templates, so use separate real queries for generalization checks.
+
+Add an optional one-based `page` to a query with one relevant document, for example
+`{"text":"cs246 binary search","relevant":["notes"],"page":3}`.
+`pageHitAt1` requires the first result to open the labeled document and page. Each row records elapsed milliseconds. The median and p95 include query embedding, retrieval and optional reranking on an in-memory dataset. They exclude model loading, indexing, Chrome messaging, debounce and rendering.
+
+To try the experimental cross-encoder, run `node scripts/setup-reranker.mjs` once with internet access and curl, then `node scripts/evaluate-search.mjs --stress --rerank`. The experiment reorders up to 20 results locally using a pinned quantized MS MARCO MiniLM model. It stays outside the Chrome extension. Compare both runs on the same dataset hash.

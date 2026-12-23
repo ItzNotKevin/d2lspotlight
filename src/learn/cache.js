@@ -95,7 +95,9 @@ export function createIndexStore(storage, key = CACHE_KEY) {
       next = { ...current, history: Object.fromEntries(Object.entries(history).sort((a, b) => b[1] - a[1]).slice(0, 100)) };
       const query = payload.query?.trim().replace(/\s+/g, ' ');
       if (current.accountId && payload.accountId === current.accountId && query && query.length <= 256) {
-        next.searches = recentSearches([{ query, time: Date.now() }], current.searches);
+        const previous = current.searches?.find(item => item.query.toLowerCase() === query.toLowerCase());
+        const count = previous?.resourceId === payload.id ? Math.min(5, (previous.count || 1) + 1) : 1;
+        next.searches = recentSearches([{ query, time: Date.now(), resourceId: payload.id, count }], current.searches);
       }
     } else if (action === 'remove-search') {
       if (!current.accountId || current.accountId !== payload.accountId) return current;

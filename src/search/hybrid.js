@@ -1,5 +1,5 @@
 import { compareDateIntent, courseRelevance, exactIdentifierMatch, matchesQueryConstraints, prepareQuery, prepareSearchQuery, rankResource, resourcePreference } from './rank.js';
-import { filterResources, rankResources, searchResources } from '../learn/search.js';
+import { preferenceBoost, filterResources, rankResources, searchResources } from '../learn/search.js';
 import { MIN_SIMILARITY } from './semantic/config.js';
 import { normalizedCourseScore } from './intent.js';
 import { studyWeight } from './relevance.js';
@@ -12,6 +12,7 @@ export function hybridSearch(resources, options, semanticMatches = []) {
   if (!options.query?.trim() || !semanticMatches.length) return searchResources(resources, options);
   const query = prepareSearchQuery(resources, options.query);
   if (!query.words.length) return query.dateOrder ? searchResources(resources, options) : [];
+  const boost = preferenceBoost(options, query);
   const threshold = Number.isFinite(options.semanticThreshold) && options.semanticThreshold >= 0 && options.semanticThreshold < 1
     ? options.semanticThreshold : MIN_SIMILARITY;
   const limit = options.limit ?? 100;
@@ -31,7 +32,7 @@ export function hybridSearch(resources, options, semanticMatches = []) {
     const course = Math.max(courseRelevance(item.resource, query), item.courseSemantic || 0);
     return { ...item, courseRelevance: course,
       priority: item.rank?.exactTitle ? 2 : exactIdentifierMatch(item.resource, query) ? 1 : 0,
-      score: (.35 * (item.rank?.relevance || 0) + .65 * item.semantic + .03 * resourcePreference(item.resource, query) + .18 * course + (item.rank?.titlePhrase ? .15 : 0)) * studyWeight(item.resource, options.query) };
+      score: (.35 * (item.rank?.relevance || 0) + .65 * item.semantic + .03 * resourcePreference(item.resource, query) + .18 * course + (item.rank?.titlePhrase ? .15 : 0)) * studyWeight(item.resource, options.query) * boost(item.resource) };
   }).sort((a, b) => compareDateIntent(a, b, query) || b.priority - a.priority || b.score - a.score || (b.rank?.score || 0) - (a.rank?.score || 0) || a.order - b.order)
     .slice(0, limit).map(({ resource, rank, outlineWeek }) => ({ ...resource,
       ...(!rank ? { semanticMatch: true } : {}), ...(outlineWeek ? { outlineWeek } : {}) }));
