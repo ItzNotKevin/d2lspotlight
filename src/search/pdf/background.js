@@ -1,8 +1,9 @@
+import { matchesQueryConstraints } from '../rank.js';
 import { CACHE_KEY, emptyIndex } from '../../learn/cache.js';
 import { filterResources } from '../../learn/search.js';
 import { ensureDocument } from '../semantic/background.js';
 import { openPdfCache } from './cache.js';
-import { MAX_CACHE_CHARS, MAX_DOCUMENTS, pdfRevision, notesSection, searchPdfPages, pdfPageUrl } from './core.js';
+import { MAX_CACHE_CHARS, MAX_DOCUMENTS, pdfRevision, notesSection, preparePageSearch, searchPreparedPages, pdfPageUrl } from './core.js';
 import { studyWeight } from '../relevance.js';
 import { isSearchSender } from '../../message-sender.js';
 import { PDF_PROGRESS_KEY, reconcilePdfProgress, updatePdfProgress } from './progress.js';
@@ -51,14 +52,23 @@ export async function pdfStatus(cache, index) {
 }
 
 export async function searchPdfCache(cache, index, query, filters = {}) {
-  const resources = index.resources.map(resource => ({ ...resource, source: 'LEARN',
-    notesSection: notesSection(resource), instructor: index.pdfLabels?.[notesSection(resource)] || '' }));
-  const allowed = new Map(filterResources(resources, { ...filters, parentOnly: true, history: index.history }).map(resource => [resource.id, resource]));
+  const plan = preparePageSearch(query);
+  if (!plan) return [];
+  const resources = index.resources.filter(isSearchableDocument).map(resource => {
+    const section = notesSection(resource);
+    return { ...resource, source: 'LEARN', notesSection: section, instructor: index.pdfLabels?.[section] || '' };
+  });
+  const allowed = new Map(filterResources(resources, { ...filters, parentOnly: true, history: index.history })
+    .filter(resource => matchesQueryConstraints(resource, plan.parsed)).map(resource => [resource.id, resource]));
+  if (!allowed.size) return [];
+  // Avoid cloning the entire cache for narrow searches. For broad searches
+  // one bulk read is cheaper than queuing a request per possible document.
+  const documents = cache.getMany && allowed.size <= 16 ? await cache.getMany([...allowed.keys()]) : await cache.all();
   const matches = [];
-  for (const document of await cache.all()) {
+  for (const document of documents) {
     const resource = allowed.get(document.id);
-    if (!resource || !currentDocument(document, index)) continue;
-    for (const evidence of searchPdfPages(resource, document.pages, query, 3, filters.constraints)) {
+    if (!resource || document.accountId !== index.accountId || document.revision !== pdfRevision(resource)) continue;
+    for (const evidence of searchPreparedPages(resource, document.pages, plan, 3, filters.constraints)) {
       matches.push({ ...resource, id: `${resource.id}:page:${evidence.page}`, resourceId: resource.id,
         url: documentFormat(resource) === 'PDF' ? pdfPageUrl(resource, evidence.page) : resource.url, parentUrl: resource.url, pdfMatch: true,
         documentLocation: evidence.location, correctedTerm: evidence.correctedTerm,
@@ -70,6 +80,7 @@ export async function searchPdfCache(cache, index, query, filters = {}) {
 }
 
 export function registerPdfSearch() {
+  const queuedSearches = new Map();
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message?.type === 'ocr-stage' && sender.id === chrome.runtime.id && !sender.tab && sender.url === chrome.runtime.getURL('semantic.html')) {
       if (active.has(message.id)) chrome.storage.session.set({ spotlightOcrStage: { stage: String(message.stage).slice(0, 80) } }).catch(() => {});
@@ -98,12 +109,23 @@ export function registerPdfSearch() {
         await chrome.storage.local.set({ [PDF_PROGRESS_KEY]: progress, pdfProgressRevision: crypto.randomUUID() });
         return { ...status, progress: progress.entries };
       });
-      if (message.action === 'search') return withCache(async cache => {
-        const before = await indexSnapshot();
-        const matches = await searchPdfCache(cache, before, String(message.query || '').slice(0, 300), message.filters || {});
-        const after = await indexSnapshot();
-        return before.generation === after.generation && before.accountId === after.accountId ? { ok: true, matches } : { ok: true, matches: [] };
-      });
+      if (message.action === 'search') {
+        // A slow cache operation can leave several keystrokes queued. Only
+        // the latest query from each Spotlight instance still needs a scan.
+        const client = sender.documentId || sender.tab?.id || 'standalone';
+        queuedSearches.set(client, message);
+        try {
+          return await withCache(async cache => {
+            if (queuedSearches.get(client) !== message) return { ok: true, matches: [] };
+            const before = await indexSnapshot();
+            const matches = await searchPdfCache(cache, before, String(message.query || '').slice(0, 300), message.filters || {});
+            const after = await indexSnapshot();
+            return before.generation === after.generation && before.accountId === after.accountId ? { ok: true, matches } : { ok: true, matches: [] };
+          });
+        } finally {
+          if (queuedSearches.get(client) === message) queuedSearches.delete(client);
+        }
+      }
       if (message.action === 'touch') return withCache(async cache => {
         const index = await indexSnapshot();
         if (index.accountId !== message.accountId) return { ok: true };

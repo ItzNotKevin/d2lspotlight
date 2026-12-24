@@ -32,3 +32,22 @@ test('follow-search indexing can focus one document while explicit course select
   assert.deepEqual(indexingCandidates(index, { documentId: 'one' }, null).map(item => item.id), ['one']);
   assert.deepEqual(indexingCandidates(index, { documentId: 'one' }, ['246']).map(item => item.id), ['one', 'two']);
 });
+
+test('narrow searches read only eligible keys and reject stale or foreign text', async () => {
+  const index = { resources, accountId: 'A' };
+  const reads = [];
+  const document = { id: 'two', accountId: 'A', revision: pdfRevision(resources[1]), pages: [{ page: 2, text: 'permutation' }] };
+  const cache = { getMany: async ids => { reads.push(ids); return [document]; } };
+  for (const query of ['cs246', 'cs245 permutation']) {
+    assert.deepEqual(await searchPdfCache(cache, index, query), []);
+  }
+  assert.deepEqual(reads, []);
+  const search = () => searchPdfCache(cache, index, 'permutation', { documentId: 'two' });
+  assert.equal((await search())[0].pdfPage, 2);
+  assert.deepEqual(reads, [['two']]);
+  document.accountId = 'B';
+  assert.deepEqual(await search(), []);
+  document.accountId = 'A';
+  document.revision = 'old';
+  assert.deepEqual(await search(), []);
+});

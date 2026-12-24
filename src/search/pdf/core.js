@@ -101,12 +101,22 @@ function bestWindow(text, terms) {
 }
 
 export function searchPdfPages(resource, pages, query, limit = 3, constraints) {
+  const plan = preparePageSearch(query);
+  return plan && matchesQueryConstraints(resource, plan.parsed)
+    ? searchPreparedPages(resource, pages, plan, limit, constraints) : [];
+}
+
+export function preparePageSearch(query) {
   const parsed = prepareQuery(query);
-  if (!matchesQueryConstraints(resource, parsed)) return [];
   const terms = parsed.topics.filter(term => !/\d|\+|#/.test(term));
-  if (!terms.length) return [];
+  if (!terms.length) return null;
   const queryPhrase = topicPhrase(parsed);
   const variants = new Map(terms.map(term => [term, adjacentSwaps(term, terms.length > 1)]));
+  return { parsed, terms, queryPhrase, variants };
+}
+
+export function searchPreparedPages(resource, pages, plan, limit, constraints) {
+  const { terms, queryPhrase, variants } = plan;
   const metadata = normalizeQuery(`${resource.title} ${resource.path} ${resource.courseName} ${resource.instructor || ''}`);
   const matches = [];
   for (const { page, text: nativeText, location, ocrText, ocrAliases } of pages) {

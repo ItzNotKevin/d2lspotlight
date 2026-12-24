@@ -4,6 +4,6 @@ export const MODEL_KEY = `${MODEL_ID}@${MODEL_REVISION}:q8:mean:v4`;
 export const EMBEDDING_DIMENSIONS = 384;
 export const MIN_SIMILARITY = 0.4;
 export const MAX_RESOURCES = 5000;
-export const DEBOUNCE_MS = 120;
+export const DEBOUNCE_MS = 65;
 export const CACHE_DATABASE = 'spotlight-semantic-v1';
 export const MODEL_FILES = ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'special_tokens_map.json', 'vocab.txt', 'onnx/model_quantized.onnx'];
