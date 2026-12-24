@@ -10,10 +10,11 @@ export function usePdfSearch({ isOpen, query, filters, resources, revision, hist
     let active = true;
     const timer = setTimeout(() => {
       pdfMessage('search', { query, filters }).then(response => {
+        if (!active) return;
         const eligible = new Set(resources.filter(resource => resource.source === 'LEARN').map(resource => resource.id));
-        if (active) setState({ key, resources, history, matches: response.matches.filter(match => eligible.has(match.resourceId)), message: '' });
+        setState({ key, resources, history, matches: response.matches.filter(match => eligible.has(match.resourceId)), message: '' });
       }, error => { if (active) setState({ key, resources, history, matches: EMPTY, message: error.message }); });
-    }, 120);
+    }, 40);
     return () => { active = false; clearTimeout(timer); };
   }, [isOpen, key, resources, history]);
   const current = isOpen && state?.key === key && state.resources === resources && state.history === history;

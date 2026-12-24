@@ -6,15 +6,20 @@ export async function openPdfCache() {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
-  function run(mode, operation) {
+  function run(mode, operation, read = request => request?.result) {
     return new Promise((resolve, reject) => {
       const transaction = db.transaction('documents', mode);
       const request = operation(transaction.objectStore('documents'));
-      transaction.oncomplete = () => resolve(request?.result);
+      transaction.oncomplete = () => resolve(read(request));
       transaction.onabort = transaction.onerror = () => reject(transaction.error || new Error('Document cache unavailable.'));
     });
   }
   return {
+    // Preserve getAll key order for equally ranked hits. Read all keys
+    // in a single transaction so each search sees a consistent snapshot.
+    getMany: ids => run('readonly',
+      store => [...ids].sort((a, b) => indexedDB.cmp(a, b)).map(id => store.get(id)),
+      requests => requests.map(request => request.result).filter(Boolean)),
     all: () => run('readonly', store => store.getAll()),
     put: document => run('readwrite', store => store.put(document)),
     replace: (document, removed) => run('readwrite', store => {

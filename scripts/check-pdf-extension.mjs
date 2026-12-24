@@ -140,9 +140,18 @@ try {
   await until(() => evaluate(background, "typeof chrome !== 'undefined' && Boolean(chrome.runtime?.id)"), Boolean, 'Extension worker context must initialize');
   await evaluate(background, "chrome.storage.local.set({ handwritingIndexingEnabled: false })");
   assert.equal(await evaluate(page, "Boolean(document.getElementById('learn-spotlight-root'))"), false, 'Automatic shortcut installation must not open the overlay');
+  if (process.argv.includes('--timings')) await evaluate(page, `(() => {
+    const start = performance.now();
+    window.firstDialogFrame = new Promise(resolve => requestAnimationFrame(function check() {
+      if (document.getElementById('learn-spotlight-root')?.shadowRoot?.querySelector('[role=dialog]')) {
+        resolve(Math.round(performance.now() - start));
+      } else requestAnimationFrame(check);
+    }));
+  })()`);
   await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'K', code: 'KeyK', modifiers: 12, windowsVirtualKeyCode: 75 }, page);
   await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'K', code: 'KeyK', modifiers: 12, windowsVirtualKeyCode: 75 }, page);
   await until(() => evaluate(page, "Boolean(document.getElementById('learn-spotlight-root')?.shadowRoot?.querySelector('[role=dialog]'))"), Boolean, 'Installed LEARN shortcut must open before any worker injection');
+  if (process.argv.includes('--timings')) console.log('First shortcut to dialog frame including DevTools dispatch (ms)', await evaluate(page, 'window.firstDialogFrame'));
   await evaluate(background, `(async () => {
     const tab = (await chrome.tabs.query({})).find(tab => tab.url === '${origin}/');
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['dist/spotlight.js'] });
@@ -343,6 +352,35 @@ try {
 
   await change('input[type=search]', 'ways to arrange distinct objects');
   await until(() => evaluate(page, `Array.from(${root}.querySelectorAll('[role=option]')).some(row => row.textContent.includes('PDF page 2') && row.querySelector('.ls-match-reason')?.textContent === 'Related meaning · pdf page 2')`), Boolean, 'A paraphrase must find cached PDF body text and label the physical page');
+  if (process.argv.includes('--timings')) {
+    // Measure inside Chrome so polling and DevTools round trips are excluded.
+    const timings = await evaluate(page, `(async () => {
+      const root = ${root};
+      const input = root.querySelector('input[type=search]');
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      const samples = { keyword: [], document: [], semantic: [] };
+      async function measure(kind, query, matches) {
+        setter.call(input, query);
+        const start = performance.now();
+        input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+        do {
+          await new Promise(requestAnimationFrame);
+          if (Array.from(root.querySelectorAll('[role=option]')).some(matches)) {
+            samples[kind].push(Math.round(performance.now() - start));
+            return;
+          }
+        } while (performance.now() - start < 4000);
+        throw new Error('No timing result for ' + kind);
+      }
+      for (let i = 0; i < 10; i++) {
+        await measure('keyword', 'stat231', row => row.textContent.includes('STAT_231') && !row.textContent.includes('PDF page'));
+        await measure('document', 'permutation', row => row.textContent.includes('PDF page 2') && !row.textContent.includes('Related meaning'));
+        await measure('semantic', 'ways to arrange distinct objects', row => row.textContent.includes('Related meaning · pdf page 2'));
+      }
+      return samples;
+    })()`);
+    console.log('Warm input to matching frame (ms)', JSON.stringify(timings));
+  }
   await change('input[type=search]', 'permutation');
   await until(rows, text => text?.includes('PDF page 2') && text.includes('STAT_231'), 'Keyword results must still work after semantic passage retrieval');
 
