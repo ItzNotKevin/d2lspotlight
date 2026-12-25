@@ -69,6 +69,12 @@ npm run dev
 
 Open the address printed by Vite. This preview does not establish that signed-in browser integration works.
 
+### Quick Look
+
+Choose **Quick Look** or navigate with ↑/↓ and press Space. Alt+Space previews the first selection without moving. Use ↑/↓ to browse, Enter to open, or Esc to return to your query. Ordinary spaces still work when typing. Previewing alone does not save an opened search.
+
+On verified LEARN tabs, previewing a PDF downloads it on demand to render the selected page locally. Office previews use cached slide or paragraph text. Other previews use available snippets or metadata, including saved Piazza excerpts. Matching terms are highlighted in the text excerpt.
+
 ## Index courses and documents
 
 Open Spotlight on signed-in LEARN and use **Settings → LEARN and documents → Refresh courses** to discover resources. Select the courses to index. Document indexing saves progress; reopening Spotlight on signed-in LEARN resumes unfinished work in the selected scope. A progress bar above the search results shows how many documents in the current search scope are indexed, pending, failed, or replaced, plus the file currently being processed. Expand **Failed documents** to see errors and retry individual files on signed-in LEARN. Failed files retain their error and retry controls.

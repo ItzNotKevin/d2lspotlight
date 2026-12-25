@@ -234,3 +234,11 @@
 .ls-recent-queries > span { display: flex; }
 .ls-recent-queries [data-query] { display: block; max-width: 26ch; overflow: hidden; text-overflow: ellipsis; border-radius: 5px 0 0 5px; }
 .ls-recent-queries span button + button { border-radius: 0 5px 5px 0; border-left: 0; }
+
+.ls-preview { padding: 18px 24px; color: #353931; }
+.ls-preview .ls-section { margin-inline: 0; }
+.ls-preview h3 { margin: 12px 0; font-size: 17px; overflow-wrap: anywhere; }
+.ls-preview p { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 system-ui, sans-serif; }
+.ls-preview img { display: block; width: 100%; border: 1px solid var(--ls-line); }
+.ls-preview [role=status] { font-size: 12px; color: #616859; }
+.ls-result-tools { flex-wrap: wrap; }
