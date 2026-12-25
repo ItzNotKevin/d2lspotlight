@@ -141,11 +141,21 @@ export function registerPdfSearch() {
         await chrome.storage.local.set({ pdfCacheRevision: crypto.randomUUID() });
         return pdfStatus(cache, index);
       });
-      if (!['extract', 'ocr', 'ocr-error'].includes(message.action) || !onLearn) throw new Error('Index documents from a signed-in LEARN tab.');
+      if (!['extract', 'ocr', 'ocr-error', 'preview'].includes(message.action) || !onLearn) throw new Error('Index documents from a signed-in LEARN tab.');
       const before = await indexSnapshot();
       const resource = before.resources.find(resource => resource.id === message.resourceId && isSearchableDocument(resource) && documentDownloadUrl(resource));
       if (!resource || before.accountId !== message.accountId || before.generation !== message.generation || (message.revision && message.revision !== pdfRevision(resource))) throw new Error('LEARN data changed. Reopen Spotlight.');
-      const isOcr = message.action !== 'extract';
+      const preview = message.action === 'preview';
+      if (preview && (!Number.isInteger(message.page) || message.page < 1 || message.revision !== pdfRevision(resource))) throw new Error('Preview unavailable.');
+      if (preview && resource.type !== 'PDF') {
+        return withCache(async cache => {
+          const [doc] = await cache.getMany([resource.id]);
+          const after = await indexSnapshot();
+          if (!doc || !currentDocument(doc, after) || after.generation !== before.generation || after.accountId !== before.accountId) throw new Error('Preview expired.');
+          return { ok: true, text: doc.pages.find(page => page.page === message.page)?.text };
+        });
+      }
+      const isOcr = !preview && message.action !== 'extract';
       if (isOcr && (resource.type !== 'PDF' || message.revision !== pdfRevision(resource))) throw new Error('Choose a current PDF for handwriting scanning.');
       if (message.action === 'ocr-error') return withCache(async cache => {
         const index = await indexSnapshot();
@@ -166,8 +176,14 @@ export function registerPdfSearch() {
       try {
         await ensureDocument();
         if (!active.has(id)) throw new Error('Document indexing cancelled.');
-        const response = await chrome.runtime.sendMessage({ target: 'pdf-offscreen', action: isOcr ? 'ocr' : 'extract', page: cached ? nextOcrPage(cached) : undefined, regionOffset: cached ? nextOcrRegion(cached) : 0, id, bytes: message.bytes, format: documentFormat(resource) });
+        const response = await chrome.runtime.sendMessage({ target: 'pdf-offscreen', action: message.action, page: cached ? nextOcrPage(cached) : preview ? message.page : undefined, regionOffset: cached ? nextOcrRegion(cached) : 0, id, bytes: message.bytes, format: documentFormat(resource) });
         if (!response?.ok) throw new Error(response?.error || 'Document extraction unavailable.');
+        if (preview) {
+          const after = await indexSnapshot();
+          if (!active.has(id) || after.accountId !== before.accountId || after.generation !== before.generation ||
+            !after.resources.some(item => item.id === resource.id && pdfRevision(item) === message.revision)) throw new Error('Preview expired.');
+          return { ok: true, image: response.document };
+        }
         return await withCache(async cache => {
           const after = await indexSnapshot();
           if (!active.has(id) || after.accountId !== before.accountId || after.generation !== before.generation

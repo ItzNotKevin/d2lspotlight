@@ -16,6 +16,7 @@ export function KeyboardHelp() {
       <strong>Keyboard shortcuts</strong>
       <dl>
         <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move through results</dd></div>
+        <div><dt><kbd>Space</kbd></dt><dd>Quick Look after ↑ or ↓</dd></div>
         <div><dt><kbd>Enter</kbd></dt><dd>Open selected result</dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd>Clear query, then close</dd></div>
         <div><dt><kbd>Tab</kbd></dt><dd>Move between controls</dd></div>

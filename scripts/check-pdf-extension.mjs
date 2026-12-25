@@ -341,6 +341,19 @@ try {
   await change('input[type=search]', 'permutation');
   const matched = await until(rows, text => text?.includes('PDF page 2') && text.includes('STAT_231'), 'PDF contents must match across courses');
   assert.match(matched, /ordered arrangement/);
+  await evaluate(page, `${root}.querySelector('input[type=search]').focus()`);
+  const press = async (key, code, windowsVirtualKeyCode) => {
+    for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode }, page);
+  };
+  await press('ArrowDown', 'ArrowDown', 40);
+  await press(' ', 'Space', 32);
+  await until(() => evaluate(page, `${root}.querySelector('.ls-preview img')?.naturalWidth || ${root}.querySelector('.ls-preview')?.textContent`),
+    width => width > 0, 'Quick Look should render the selected PDF page');
+  assert.match(await evaluate(page, `${root}.querySelector('.ls-preview img').alt`), /page 2/);
+  assert.deepEqual(await evaluate(background, "(async () => (await chrome.storage.local.get('learnSpotlightIndexV1')).learnSpotlightIndexV1.searches)()"), []);
+  await press('Escape', 'Escape', 27);
+  assert.equal(await evaluate(page, `${root}.querySelector('input[type=search]').value`), 'permutation');
+  await press('ArrowUp', 'ArrowUp', 38);
   await evaluate(page, `${root}.querySelector('[aria-label="Keyboard shortcuts"]').focus()`);
   await evaluate(page, `${root}.querySelector('[aria-label="Keyboard shortcuts"]').click()`);
   assert.equal(await evaluate(page, `${root}.querySelector('.ls-keyboard-help').open`), true);
@@ -790,6 +803,10 @@ try {
   await officeQuery('cs246 type:pptx "permutation"');
   await until(() => evaluate(officePage, `${root}.querySelector('[role=listbox]').textContent`),
     text => text.includes('Slide 2') && !text.includes('Paragraphs'), 'Type and phrase filters must narrow Office matches');
+  await evaluate(officePage, `Array.from(${root}.querySelectorAll('button')).find(button => button.textContent === 'Quick Look').click()`);
+  await until(() => evaluate(officePage, `${root}.querySelector('.ls-preview')?.textContent`),
+    text => text?.includes('ordered arrangement') && !text.includes('Loading preview') && !text.includes('unavailable'), 'Preview should show saved slide text');
+  await evaluate(officePage, `Array.from(${root}.querySelectorAll('button')).find(button => button.textContent === 'Close preview').click()`);
   await officeQuery('cs246 permutation');
   await until(() => evaluate(officePage, `${root}.querySelector('[role=listbox]').textContent`),
     text => text.includes('Slide 2') && text.includes('Paragraphs 1–2'), 'Removing operators restores both files');
@@ -821,7 +838,7 @@ try {
   assert.ok(requested.some(url => url.includes('/246/notes.docx')), 'Word must use the supplied course content URL');
   if (ocrPdfBytes) await checkRealOcr(`${origin}/office-fixture`);
   assert.equal(errors.length, 0, JSON.stringify(errors));
-  console.log(JSON.stringify({ automaticExtraction: 'passed', pageSnippets: 'passed', semanticPassageUi: 'passed', courseSectionInstructorFilters: 'passed',
+  console.log(JSON.stringify({ automaticExtraction: 'passed', quickLook: 'passed', pageSnippets: 'passed', semanticPassageUi: 'passed', courseSectionInstructorFilters: 'passed',
     keyboardPageOpening: opened, officeAutomaticExtraction: 'passed', searchWithinDocument: 'passed', officeSlideAndParagraphMatches: 'passed', officeViewerOpening: officeOpened, originalResourceHistory: 'passed', offscreenRestartPersistence: 'passed',
     interruptedExitReopening: 'passed', tabSwitchReopening: 'passed', focusedTabFallback: 'passed', fullyClosedLocalShortcutReopening: 'passed', automaticLearnShortcut: 'passed', clearLearnData: 'passed',
     courseSiteDiscovery: 'passed', websiteIndexing: 'passed', websiteSectionOpening: 'passed', websiteRemoval: 'passed', crossTabLoginGate: 'passed', standaloneNewTabSearch: 'passed', collapsedSettings: 'passed', clearActiveFilters: 'passed', rememberedSettingsSections: 'passed', settingsWheelScrolling: 'passed', coursePdfPrioritization: 'passed', persistentPdfFailures: 'passed', individualPdfRetry: 'passed', browserErrors: 0 }, null, 2));

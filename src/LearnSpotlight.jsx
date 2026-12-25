@@ -287,7 +287,7 @@ export function LearnSpotlight(props) {
     Promise.all(updates).catch(() => setMessage('Could not remove recent searches.'));
   }
 
-  return <Spotlight {...props}
+  return <Spotlight {...props} previewSession={onLearn && learnSearchReady ? { generation: verifiedGeneration, accountId: index.accountId } : null}
     searches={recentSearches(learnSearchReady && index.searches, piazza.index.searches)} onRemoveSearch={removeSearch}
     assignments={learnSearchReady ? (index.assignments || []).filter(item => accessibleCourses.includes(item.courseId)) : undefined}
     failedAssignmentCourses={learnSearchReady ? (index.failedAssignmentCourses || []).filter(id => accessibleCourses.includes(id)) : []}

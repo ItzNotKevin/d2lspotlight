@@ -1,3 +1,4 @@
+import { usePreview } from './search/pdf/usePreview.jsx';
 import { searchPlan } from './search/operators.js';
 import { combineSearch } from './search/results.js';
 import { AssignmentRadar } from './assignments/AssignmentRadar.jsx';
@@ -163,12 +164,31 @@ function SearchResultCard({ id, resource, query, selected, onSelect, onHover }) 
   );
 }
 
-function SearchResultsContainer({ listRef, results, query, selectedIndex, onHover, onSelect, onSearchDocument, documentId, pending = false, heading = 'Matching resources', emptyMessage = 'Try another title, course code, or remove a filter.' }) {
+function QuickLook({ resource, session, query, close, open }) {
+  const preview = usePreview(resource, session);
+  const text = preview.text || resource.snippet || resource.contentText || resource.description || resource.path;
+  return <section className="ls-results ls-preview" aria-label="Quick Look">
+    <div className="ls-section"><span>{[resource.course, documentLocation(resource) || resource.source].filter(Boolean).join(' · ')}</span>
+      <span className="ls-result-tools">
+        <button className="ls-chip" onClick={open}>Open original</button>
+        <button className="ls-chip" onClick={close}>Close preview</button>
+      </span>
+    </div>
+    <h3>{resource.title}</h3>
+    {text && <p><HighlightText text={text} query={resource.correctedTerm || query} /></p>}
+    {preview.pending && <span role="status">Loading preview…</span>}
+    {preview.failed && <span role="status">Full preview unavailable. {preview.failed}</span>}
+    {preview.image && <img src={preview.image} alt={resource.title + ' · page ' + (resource.pdfPage || 1)} />}
+  </section>;
+}
+
+function SearchResultsContainer({ onPreview, listRef, results, query, selectedIndex, onHover, onSelect, onSearchDocument, documentId, pending = false, heading = 'Matching resources', emptyMessage = 'Try another title, course code, or remove a filter.' }) {
   const selected = results[selectedIndex];
   const canSearchWithin = onSearchDocument && selected?.source === 'LEARN' && isSearchableDocument(selected) && (selected.resourceId || selected.id) !== documentId;
   return (
     <div className="ls-results" ref={listRef}>
       <div className="ls-section"><span>{heading}</span><span className="ls-result-tools">
+        {selected && <button className="ls-chip" onClick={onPreview}>Quick Look</button>}
         {canSearchWithin && <button type="button" className="ls-chip ls-search-within" aria-label={`Search within ${selected.title}`} title={`Search within ${selected.title} · ${selected.course}`} onClick={() => onSearchDocument(selected)}><Search size={12} aria-hidden="true" />Search within document</button>}
         <span role="status">{results.length} shown{pending ? ' · searching contents…' : ''}</span>
       </span></div>
@@ -200,7 +220,7 @@ function SearchResultsContainer({ listRef, results, query, selectedIndex, onHove
   );
 }
 
-export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = () => {}, resources = sampleResources, demo = true, connection = null, courseLabel = 'MATH 239', footer = 'Sample resources · design preview', courses = [], history = EMPTY_HISTORY, onResourceOpen = () => {}, searches = [], onRemoveSearch, remoteResults = null, onQueryChange, onSearch, semanticEnabled = false, pdfSearchEnabled = true, pdfRevision = 0, onFiltersChange, onLabelNotes, packStorageKey = null, assignments, failedAssignmentCourses = [], previewRefresh }) {
+export function Spotlight({ previewSession, isOpen = true, handleClose = () => {}, onExited = () => {}, resources = sampleResources, demo = true, connection = null, courseLabel = 'MATH 239', footer = 'Sample resources · design preview', courses = [], history = EMPTY_HISTORY, onResourceOpen = () => {}, searches = [], onRemoveSearch, remoteResults = null, onQueryChange, onSearch, semanticEnabled = false, pdfSearchEnabled = true, pdfRevision = 0, onFiltersChange, onLabelNotes, packStorageKey = null, assignments, failedAssignmentCourses = [], previewRefresh }) {
   const shortcuts = [
     { id: 'all', label: 'All courses', shortLabel: 'All', icon: LayoutGrid },
     ...(demo ? [{ id: 'course', label: courseLabel, shortLabel: 'Course', icon: BookOpen }] : []),
@@ -225,6 +245,16 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const backdropRef = useRef(null);
+  const [previewing, setPreviewing] = useState(false);
+  const navigated = useRef(false);
+  function togglePreview(show) {
+    setPreviewing(show);
+    navigated.current = show;
+    inputRef.current?.focus();
+  }
+  useEffect(() => {
+    if (!isOpen) { setPreviewing(false); navigated.current = false; }
+  }, [isOpen]);
   const keyboardMoved = useRef(false);
   const reducedMotion = useReducedMotion();
   const scopedDocument = documentId ? resources.find(resource => resource.id === documentId) : null;
@@ -302,6 +332,7 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
   }, [isOpen]);
 
   function changeSearch(value) {
+    togglePreview(false);
     setSearchValue(value);
     onQueryChange?.(value);
     setSelectedIndex(0);
@@ -368,6 +399,13 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
   const showSearches = !hasQuery && searches.length > 0 && remoteResults === null;
   const recentRef = useRef(null);
   function handleInputKeyDown(event) {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === ' ' && !event.shiftKey && (navigated.current || event.altKey || previewing) && searchResults[selectedIndex]) {
+      event.preventDefault();
+      if (!event.repeat) togglePreview(!previewing);
+      return;
+    }
+    if (event.key.startsWith('Arrow')) navigated.current = ['ArrowUp', 'ArrowDown'].includes(event.key);
     if (showSearches && event.key === 'ArrowUp' && !selectedIndex) {
       event.preventDefault();
       recentRef.current?.querySelector('[data-query]')?.focus();
@@ -393,6 +431,7 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
   function handleDialogKeyDown(event) {
     if (event.key === 'Escape') {
       event.preventDefault();
+      if (previewing) { togglePreview(false); return; }
       // Like macOS Spotlight: the first Esc clears the query, the second closes.
       if (searchValue) {
         changeSearch('');
@@ -460,7 +499,7 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
                 placeholder={placeholder}
                 searchLabel={scopedDocument ? `Search within ${scopedDocument.title}` : undefined}
                 expanded={expanded}
-                activeId={expanded && searchResults[selectedIndex] ? `ls-option-${selectedIndex}` : undefined}
+                activeId={!previewing && expanded && searchResults[selectedIndex] ? `ls-option-${selectedIndex}` : undefined}
               />
               {showSearches && <div className="ls-recent-queries" role="group" aria-label="Recent searches" ref={recentRef}
                 onKeyDown={event => {
@@ -530,7 +569,10 @@ export function Spotlight({ isOpen = true, handleClose = () => {}, onExited = ()
                     {connection}
                     {packStorageKey && <AssignmentPacks key={packStorageKey} storageKey={packStorageKey} resources={resources} courses={courses} query={searchValue} courseId={courseId} selected={searchResults[selectedIndex]} onOpen={openResource} assignments={assignments} renderRadar={renderRadar} hidePacks={dueThisWeek} />}
                     {!packStorageKey && renderRadar()}
-                    {!dueThisWeek && <SearchResultsContainer listRef={listRef} results={searchResults} query={searchValue} selectedIndex={selectedIndex} onHover={setSelectedIndex} onSelect={selectResult} onSearchDocument={demo ? null : searchWithinDocument} documentId={documentId}
+                    {previewing && searchResults[selectedIndex] ?
+                      <QuickLook key={JSON.stringify([previewSession, searchResults[selectedIndex].id])} session={previewSession}
+                        resource={searchResults[selectedIndex]} query={query} close={() => togglePreview(false)} open={() => selectResult(selectedIndex)} />
+                      : !dueThisWeek && <SearchResultsContainer onPreview={() => togglePreview(true)} listRef={listRef} results={searchResults} query={searchValue} selectedIndex={selectedIndex} onHover={setSelectedIndex} onSelect={selectResult} onSearchDocument={demo ? null : searchWithinDocument} documentId={documentId}
                       pending={!demo && remoteResults === null && (pdf.pending || semantic.pending)}
                       heading={remoteResults !== null ? 'Piazza posts' : hasQuery ? 'Matching resources' : searchResults.some((item) => history[item.id]) ? 'Recently opened' : 'Start exploring'}
                       emptyMessage={remoteResults !== null ? 'Type to search Piazza.' : !resources.length ? 'Open Spotlight on LEARN or in a Piazza class to load resources.' : !hasQuery && recent ? 'Open a resource through Spotlight to see it here.' : 'Try another title, course code, or remove a filter.'} />}
