@@ -51,3 +51,11 @@ test('narrow searches read only eligible keys and reject stale or foreign text',
   document.revision = 'old';
   assert.deepEqual(await search(), []);
 });
+
+test('the active course goes first within an explicit indexing selection', () => {
+  const index = { resources: [...resources, { ...resources[0], id: 'three', courseId: '230' }] };
+  const ids = selection => indexingCandidates(index, { courseId: '230' }, selection).map(item => item.id);
+  assert.deepEqual(ids(['246', '230']), ['three', 'one', 'two']);
+  assert.deepEqual(ids(['246']), ['one', 'two']);
+  assert.deepEqual(ids(null), ['three']);
+});

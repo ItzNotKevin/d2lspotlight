@@ -29,7 +29,7 @@ const pending = new Map();
 const errors = [];
 const requested = [];
 let loggedOut = false;
-let officeEnabled = false;
+let officeEnabled = false, handoutModified;
 let sessionDelay = 0;
 let failSecondPdf = false;
 let delaySecondPdf = 0;
@@ -75,7 +75,7 @@ function fixture(url) {
   if (path.endsWith('/content/toc')) {
     if (path.includes('/246/')) return ['application/json', JSON.stringify({ Modules: officeEnabled ? [{ Title: 'Lecture notes', Topics: [
       { TopicId: 2461, Title: 'Week 2 slides', Url: '/d2l/file/lecture.pptx', TopicType: 1 },
-      { TopicId: 2462, Title: 'Week 2 handout', Url: '/content/enforced/246/notes.docx', TopicType: 1 }
+      { TopicId: 2462, LastModifiedDate: handoutModified, Title: 'Week 2 handout', Url: '/content/enforced/246/notes.docx', TopicType: 1 }
     ] }] : [] })];
     const course = path.includes('/230/') ? 230 : 231;
     return ['application/json', JSON.stringify({ Modules: [{ Title: 'Lecture notes', Topics: [], Modules: [{ Title: 'Instructor A', Topics: [
@@ -811,6 +811,19 @@ try {
   }
   await call('Emulation.clearDeviceMetricsOverride', {}, officePage);
 
+  // Age the saved timestamp instead of waiting five minutes. Change only
+  // the Word revision and check that the slide deck is not fetched again.
+  const startRequests = requested.length;
+  handoutModified = new Date().toISOString();
+  await evaluate(background, `(async () => {
+    const { learnSpotlightIndexV1: index } = await chrome.storage.local.get('learnSpotlightIndexV1');
+    await chrome.storage.local.set({ learnSpotlightIndexV1: { ...index, updatedAt: Date.now() - 301000 } });
+  })()`);
+  await until(() => requested.slice(startRequests), urls => urls.some(url => url.includes('/246/notes.docx')), 'Automatic refresh must reindex the modified handout');
+  await until(() => evaluate(officePage, `${root}.querySelector('[role=listbox]')?.textContent`),
+    text => text?.includes('Slide 2') && text.includes('Paragraphs 1–2'), 'Updated handout and unchanged slides must remain searchable');
+  assert.ok(!requested.slice(startRequests).some(url => url.includes('/246/content/topics/2461/file')), 'Unchanged slides must not be downloaded again');
+
   await evaluate(officePage, `${root}.querySelector('[role=option]').click()`);
   const officeOpened = await until(() => evaluate(background, `(async () => {
     const tab = (await chrome.tabs.query({})).find(tab => tab.url === '${origin}/office-fixture');
@@ -824,7 +837,7 @@ try {
   console.log(JSON.stringify({ automaticExtraction: 'passed', pageSnippets: 'passed', semanticPassageUi: 'passed', courseSectionInstructorFilters: 'passed',
     keyboardPageOpening: opened, officeAutomaticExtraction: 'passed', searchWithinDocument: 'passed', officeSlideAndParagraphMatches: 'passed', officeViewerOpening: officeOpened, originalResourceHistory: 'passed', offscreenRestartPersistence: 'passed',
     interruptedExitReopening: 'passed', tabSwitchReopening: 'passed', focusedTabFallback: 'passed', fullyClosedLocalShortcutReopening: 'passed', automaticLearnShortcut: 'passed', clearLearnData: 'passed',
-    courseSiteDiscovery: 'passed', websiteIndexing: 'passed', websiteSectionOpening: 'passed', websiteRemoval: 'passed', crossTabLoginGate: 'passed', standaloneNewTabSearch: 'passed', collapsedSettings: 'passed', clearActiveFilters: 'passed', rememberedSettingsSections: 'passed', settingsWheelScrolling: 'passed', coursePdfPrioritization: 'passed', persistentPdfFailures: 'passed', individualPdfRetry: 'passed', browserErrors: 0 }, null, 2));
+    courseSiteDiscovery: 'passed', websiteIndexing: 'passed', websiteSectionOpening: 'passed', websiteRemoval: 'passed', crossTabLoginGate: 'passed', standaloneNewTabSearch: 'passed', collapsedSettings: 'passed', clearActiveFilters: 'passed', rememberedSettingsSections: 'passed', settingsWheelScrolling: 'passed', coursePdfPrioritization: 'passed', incrementalRefresh: 'passed', persistentPdfFailures: 'passed', individualPdfRetry: 'passed', browserErrors: 0 }, null, 2));
   }
 } finally {
   browser.kill();

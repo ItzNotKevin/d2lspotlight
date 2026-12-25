@@ -199,6 +199,18 @@ export function LearnSpotlight(props) {
     };
   }, [props.isOpen]);
 
+  // Check for uploads during long sessions without interrupting a scan or
+  // running authenticated requests from hidden or unverified tabs.
+  useEffect(() => {
+    if (!props.isOpen || !onLearn || !verifiedGeneration || verifiedGeneration !== index.generation ||
+      busy || pdf.scanning || !index.updatedAt) return;
+    const delay = Math.max(1000, REFRESH_INTERVAL - (Date.now() - index.updatedAt));
+    const timer = setTimeout(() => {
+      if (document.visibilityState === 'visible' && document.hasFocus()) refresh();
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [props.isOpen, onLearn, verifiedGeneration, index.generation, index.updatedAt, busy, pdf.scanning]);
+
   async function clear() {
     setVerifiedGeneration(null);
     controller.current?.abort();
