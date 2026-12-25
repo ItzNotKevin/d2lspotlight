@@ -1,13 +1,14 @@
+import { naturalQuery } from './natural.js';
 import { parseResourceDate } from './intent.js';
 
 const literal = text => String(text || '').toLowerCase().replace(/[^\p{L}\p{N}+#]+/gu, ' ').trim();
 
-export function searchPlan(input) {
+export function searchPlan(input, now = new Date()) {
   const constraints = { phrases: [], exclude: [] };
-  const query = input.replace(/(?:^|\s)(?:"([^"]+)"|(\S+))/g, (raw, phrase, token) => {
+  const stripped = input.replace(/(?:^|\s)(?:"([^"]+)"|(\S+))/g, (raw, phrase, token) => {
     if (phrase) {
       if (literal(phrase)) constraints.phrases.push(literal(phrase));
-      return ' ' + phrase;
+      return ' "' + phrase + '"';
     }
     const lower = token.toLowerCase();
     if (/^-(?:\p{L})[\p{L}\p{N}_+#-]*$/u.test(lower)) constraints.exclude.push(literal(lower.slice(1)));
@@ -18,11 +19,18 @@ export function searchPlan(input) {
     else return raw;
     return ' ';
   }).replace(/\s+/g, ' ').trim();
+  const query = stripped.split(/("[^"]+")/g).map((part, i) =>
+    i % 2 ? part.slice(1, -1) : naturalQuery(part, constraints, now)).join(' ').replace(/\s+/g, ' ').trim();
   return { query, constraints };
 }
 
 export function matchesOperators(resource, rules, body = '', parentOnly = false) {
   if (!rules) return true;
+  if (rules.since != null) {
+    const date = parseResourceDate(resource.modifiedAt);
+    if (date == null || date < rules.since || date >= rules.until) return false;
+  }
+  if (rules.instructor && !resource.instructor?.toLowerCase().split(/[^a-z'-]+/).includes(rules.instructor)) return false;
   if (rules.source && resource.source?.toLowerCase() !== rules.source) return false;
   if (rules.type && ![resource.type, resource.documentFormat].some(type => type?.toLowerCase() === rules.type)) return false;
   if (rules.after && !(parseResourceDate(resource.modifiedAt) > rules.after)) return false;
