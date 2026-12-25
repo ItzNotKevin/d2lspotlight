@@ -38,6 +38,10 @@ For a smaller build without experimental handwriting recognition, use `npm run b
 4. Press **⌘⇧K** on Mac or **Ctrl+Shift+K** on Windows/Linux, or click the extension icon.
 5. Leave Spotlight open while courses load, then search a resource title, course code, module, or document passage.
 
+### Natural-language searches
+
+Try `last week's cs246 slides`, `notes from September`, `piazza posts about a3`, `practice finals with solutions`, `notes by Prof Smith`, or `everything except solutions`. Quoted phrases stay literal. Date filters use the resource modification time and exclude undated items. Last week runs Monday through Sunday in local time. A month without a year means its most recent occurrence. Instructor searches use saved labels.
+
 ### Search shortcuts
 
 Combine operators in the Spotlight input. For example, try `cs246 "rule of five" type:pdf -solutions`.
