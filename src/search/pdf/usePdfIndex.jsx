@@ -213,6 +213,6 @@ export function usePdfIndex({ index, isOpen, verifiedGeneration, filters }) {
     retryTarget.current = '@handwriting';
     setRetry(value => value + 1);
   }
-  return { enabled, toggle, clear, handwriting, canContinueHandwriting, continueHandwriting, toggleHandwriting: () => { const next = !handwriting; setHandwriting(next); chrome.storage.local.set({ handwritingIndexingEnabled: next }).catch(() => {}); }, retry: id => { retryTarget.current = typeof id === 'string' ? id : '*'; setRetry(value => value + 1); }, message, status, revision,
+  return { scanning, enabled, toggle, clear, handwriting, canContinueHandwriting, continueHandwriting, toggleHandwriting: () => { const next = !handwriting; setHandwriting(next); chrome.storage.local.set({ handwritingIndexingEnabled: next }).catch(() => {}); }, retry: id => { retryTarget.current = typeof id === 'string' ? id : '*'; setRetry(value => value + 1); }, message, status, revision,
     selectedCourses, selectCourses, pinnedCourses, pinCourse, failures, currentResource, prioritize };
 }
